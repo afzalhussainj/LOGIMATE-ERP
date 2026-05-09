@@ -280,6 +280,19 @@ class Command(BaseCommand):
             ("accounts.cheque.write", "Manage cheques", None),
             ("accounts.config.read", "View accounting configuration", None),
             ("accounts.config.write", "Update accounting configuration", None),
+            ("opfinance.expense.read", "View operational expenses", None),
+            ("opfinance.expense.write", "Create/update operational expenses", None),
+            ("opfinance.expense.post", "Post/cancel operational expenses", None),
+            ("opfinance.invoice.read", "View operational invoices", None),
+            ("opfinance.invoice.write", "Create/update operational invoices", None),
+            ("opfinance.invoice.post", "Post/cancel operational invoices", None),
+            ("opfinance.debit_note.read", "View customer debit notes", None),
+            ("opfinance.debit_note.write", "Create/update customer debit notes", None),
+            ("opfinance.debit_note.post", "Post/cancel customer debit notes", None),
+            ("opfinance.credit_note.read", "View customer credit notes", None),
+            ("opfinance.credit_note.write", "Create/update customer credit notes", None),
+            ("opfinance.credit_note.post", "Post/cancel customer credit notes", None),
+            ("opfinance.profitability.read", "View job profitability aggregates", None),
         ]
 
         permissions = []

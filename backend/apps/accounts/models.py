@@ -371,6 +371,14 @@ class AccountingAuditAction(models.TextChoices):
     CHEQUE_CREATED = "cheque_created", "Cheque created"
     CHEQUE_UPDATED = "cheque_updated", "Cheque updated"
     CONFIG_UPDATED = "config_updated", "Accounting config updated"
+    EXPENSE_POSTED = "expense_posted", "Operational expense posted"
+    EXPENSE_CANCELLED = "expense_cancelled", "Operational expense cancelled"
+    INVOICE_POSTED = "invoice_posted", "Operational invoice posted"
+    INVOICE_CANCELLED = "invoice_cancelled", "Operational invoice cancelled"
+    DEBIT_NOTE_POSTED = "debit_note_posted", "Debit note posted"
+    DEBIT_NOTE_CANCELLED = "debit_note_cancelled", "Debit note cancelled"
+    CREDIT_NOTE_POSTED = "credit_note_posted", "Credit note posted"
+    CREDIT_NOTE_CANCELLED = "credit_note_cancelled", "Credit note cancelled"
 
 
 class AccountingAuditLog(TimestampedModel):

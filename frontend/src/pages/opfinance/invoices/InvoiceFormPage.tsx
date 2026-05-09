@@ -1,0 +1,382 @@
+import { useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useFieldArray, useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { opfinanceApi } from '@/api/opfinance';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import {
+  ShipmentRefsFields,
+  emptyShipmentRefs,
+  shipmentRefsFromRecord,
+  shipmentRefsToPayload,
+} from '@/components/opfinance';
+import { useTheme } from '@/hooks/useTheme';
+import { formatApiError } from '@/utils/apiError';
+import { MODULE_TYPE_OPTIONS } from '@/pages/opfinance/expenseConstants';
+import { useOperationalLookups } from '@/pages/opfinance/useOperationalLookups';
+import type { JobModuleType } from '@/types/foundation';
+
+const positiveDecimal = z
+  .string()
+  .min(1, 'Amount is required')
+  .refine((s) => {
+    const n = Number(s);
+    return !Number.isNaN(n) && n > 0;
+  }, 'Enter a positive decimal amount');
+
+const lineSchema = z.object({
+  revenue_account: z.coerce.number().int().positive('Select a revenue account'),
+  description: z.string().optional(),
+  amount: positiveDecimal,
+});
+
+const schema = z.object({
+  job: z.coerce.number().int().positive('Select a job'),
+  module_type: z.string().min(1, 'Module type is required'),
+  customer_party: z.coerce.number().int().positive('Select a customer'),
+  document_date: z.string().min(1, 'Document date is required'),
+  invoice_kind: z.enum(['local', 'foreign']),
+  consolidation_role: z.enum(['standalone', 'master', 'consolidated_child']),
+  parent_invoice: z.union([z.literal(''), z.coerce.number().int().positive()]).optional(),
+  currency: z.coerce.number().int().positive('Select currency'),
+  exchange_rate: positiveDecimal,
+  receivable_account: z.coerce.number().int().positive('Select receivable (asset) account'),
+  narration: z.string().optional(),
+  refs: z.object({
+    hawb: z.string(),
+    hbl: z.string(),
+    mawb: z.string(),
+    mbl: z.string(),
+  }),
+  lines: z.array(lineSchema).min(1, 'Add at least one line'),
+});
+
+type FormData = z.infer<typeof schema>;
+
+export function InvoiceFormPage() {
+  const { isDark } = useTheme();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const params = useParams();
+  const editId = params.id ? Number(params.id) : null;
+
+  const lookups = useOperationalLookups();
+
+  const existing = useQuery({
+    queryKey: ['opfinance', 'invoices', editId],
+    queryFn: () => opfinanceApi.getInvoice(editId!),
+    enabled: editId != null && Number.isFinite(editId),
+  });
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      job: 0,
+      module_type: 'air_import',
+      customer_party: 0,
+      document_date: new Date().toISOString().slice(0, 10),
+      invoice_kind: 'local',
+      consolidation_role: 'standalone',
+      parent_invoice: '',
+      currency: 0,
+      exchange_rate: '1',
+      receivable_account: 0,
+      narration: '',
+      refs: emptyShipmentRefs(),
+      lines: [{ revenue_account: 0, description: '', amount: '' }],
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({ control, name: 'lines' });
+
+  const jobId = watch('job');
+  const jobs = lookups.jobs;
+
+  useEffect(() => {
+    const j = jobs.find((x) => x.id === Number(jobId));
+    if (j) setValue('module_type', j.module_type as JobModuleType);
+  }, [jobId, jobs, setValue]);
+
+  useEffect(() => {
+    const row = existing.data;
+    if (!row || row.status !== 'draft') return;
+    reset({
+      job: row.job,
+      module_type: row.module_type,
+      customer_party: row.customer_party,
+      document_date: row.document_date,
+      invoice_kind: row.invoice_kind,
+      consolidation_role: row.consolidation_role,
+      parent_invoice: row.parent_invoice ?? '',
+      currency: row.currency,
+      exchange_rate: row.exchange_rate,
+      receivable_account: row.receivable_account,
+      narration: row.narration ?? '',
+      refs: shipmentRefsFromRecord(row.shipment_refs),
+      lines: (row.lines ?? []).map((ln) => ({
+        revenue_account: ln.revenue_account,
+        description: ln.description ?? '',
+        amount: ln.amount,
+      })),
+    });
+  }, [existing.data, reset]);
+
+  const mutation = useMutation({
+    mutationFn: async (data: FormData) => {
+      const payload = {
+        job: data.job,
+        module_type: data.module_type,
+        customer_party: data.customer_party,
+        document_date: data.document_date,
+        invoice_kind: data.invoice_kind,
+        consolidation_role: data.consolidation_role,
+        parent_invoice:
+          data.parent_invoice === '' || data.parent_invoice === undefined ? null : data.parent_invoice,
+        currency: data.currency,
+        exchange_rate: data.exchange_rate,
+        receivable_account: data.receivable_account,
+        narration: data.narration?.trim() || '',
+        shipment_refs: shipmentRefsToPayload(data.refs),
+        lines: data.lines.map((ln) => ({
+          revenue_account: ln.revenue_account,
+          description: ln.description?.trim() || '',
+          amount: ln.amount,
+        })),
+      };
+      if (editId != null) return opfinanceApi.updateInvoice(editId, payload);
+      return opfinanceApi.createInvoice(payload);
+    },
+    onSuccess: async (saved) => {
+      await qc.invalidateQueries({ queryKey: ['opfinance', 'invoices'] });
+      navigate(`/app/opfinance/invoices/${saved.id}`);
+    },
+  });
+
+  const row = existing.data;
+  const blockedEdit = editId != null && existing.isSuccess && row && row.status !== 'draft';
+
+  if (lookups.isLoading) {
+    return <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Loading accounts and jobs…</p>;
+  }
+
+  if (blockedEdit) {
+    return (
+      <div className="space-y-4">
+        <p className="text-red-500 text-sm">Only draft invoices can be edited.</p>
+        <Button type="button" variant="secondary" onClick={() => navigate(`/app/opfinance/invoices/${editId}`)}>
+          Back to detail
+        </Button>
+      </div>
+    );
+  }
+
+  const refsVal = watch('refs');
+
+  return (
+    <div className="space-y-6 max-w-4xl">
+      <div>
+        <h2 className={`text-2xl font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>
+          {editId ? 'Edit invoice' : 'New invoice'}
+        </h2>
+        <p className={`text-sm mt-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+          Enter invoice lines manually. Posting creates AR and revenue entries when accounts map correctly.
+        </p>
+      </div>
+
+      {lookups.revenueAccounts.length === 0 && (
+        <p className="text-amber-600 text-sm">
+          No active revenue accounts in chart of accounts. Add revenue GL codes before operational invoicing.
+        </p>
+      )}
+      {lookups.receivableCandidates.length === 0 && (
+        <p className="text-amber-600 text-sm">
+          No active asset accounts found for receivable (e.g. trade debtors).
+        </p>
+      )}
+
+      <form className="space-y-6" onSubmit={handleSubmit((d) => mutation.mutate(d))}>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm mb-1">Job</label>
+            <select className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900" {...register('job')}>
+              <option value={0}>Select job</option>
+              {jobs.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.job_no} — {j.module_type_display || j.module_type}
+                </option>
+              ))}
+            </select>
+            {errors.job?.message && <p className="text-red-500 text-xs mt-1">{errors.job.message}</p>}
+          </div>
+
+          <div>
+            <label className="block text-sm mb-1">Module type</label>
+            <select className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900" {...register('module_type')}>
+              {MODULE_TYPE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            {errors.module_type?.message && <p className="text-red-500 text-xs mt-1">{errors.module_type.message}</p>}
+          </div>
+
+          <div>
+            <label className="block text-sm mb-1">Customer</label>
+            <select className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900" {...register('customer_party')}>
+              <option value={0}>Select party</option>
+              {lookups.parties.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.display_name} ({p.code})
+                </option>
+              ))}
+            </select>
+            {errors.customer_party?.message && (
+              <p className="text-red-500 text-xs mt-1">{errors.customer_party.message}</p>
+            )}
+          </div>
+
+          <Input label="Document date" type="date" {...register('document_date')} error={errors.document_date?.message} />
+
+          <div>
+            <label className="block text-sm mb-1">Invoice kind</label>
+            <select className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900" {...register('invoice_kind')}>
+              <option value="local">Local</option>
+              <option value="foreign">Foreign / other</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm mb-1">Consolidation role</label>
+            <select
+              className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900"
+              {...register('consolidation_role')}
+            >
+              <option value="standalone">Standalone</option>
+              <option value="master">Master / consolidated header</option>
+              <option value="consolidated_child">Consolidated child</option>
+            </select>
+          </div>
+
+          <Input
+            label="Parent invoice id"
+            type="number"
+            {...register('parent_invoice')}
+            error={errors.parent_invoice?.message}
+            placeholder="optional — master invoice id"
+          />
+
+          <div>
+            <label className="block text-sm mb-1">Currency</label>
+            <select className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900" {...register('currency')}>
+              <option value={0}>Select currency</option>
+              {lookups.currencies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} — {c.name}
+                </option>
+              ))}
+            </select>
+            {errors.currency?.message && <p className="text-red-500 text-xs mt-1">{errors.currency.message}</p>}
+          </div>
+
+          <Input label="Exchange rate (doc → base)" {...register('exchange_rate')} error={errors.exchange_rate?.message} />
+
+          <div className="md:col-span-2">
+            <label className="block text-sm mb-1">Receivable account (debit side)</label>
+            <select className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900" {...register('receivable_account')}>
+              <option value={0}>Select asset account</option>
+              {lookups.receivableCandidates.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.code} — {a.name}
+                </option>
+              ))}
+            </select>
+            {errors.receivable_account?.message && (
+              <p className="text-red-500 text-xs mt-1">{errors.receivable_account.message}</p>
+            )}
+          </div>
+
+          <div className="md:col-span-2">
+            <Input label="Narration" {...register('narration')} error={errors.narration?.message} placeholder="optional" />
+          </div>
+        </div>
+
+        <ShipmentRefsFields value={refsVal} onChange={(next) => setValue('refs', next)} />
+
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className={`text-sm font-semibold ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>Lines</h3>
+            <Button type="button" variant="secondary" onClick={() => append({ revenue_account: 0, description: '', amount: '' })}>
+              Add line
+            </Button>
+          </div>
+          {errors.lines?.message && <p className="text-red-500 text-xs">{errors.lines.message}</p>}
+          <div className="space-y-4">
+            {fields.map((field, idx) => (
+              <div
+                key={field.id}
+                className={`grid md:grid-cols-12 gap-3 items-end p-3 rounded-lg border ${
+                  isDark ? 'border-gray-800 bg-gray-950/40' : 'border-gray-200 bg-gray-50'
+                }`}
+              >
+                <div className="md:col-span-4">
+                  <label className="block text-xs mb-1">Revenue GL</label>
+                  <select
+                    className="w-full border rounded-lg px-2 py-2 bg-white text-gray-900 text-sm"
+                    {...register(`lines.${idx}.revenue_account`)}
+                  >
+                    <option value={0}>Select</option>
+                    {lookups.revenueAccounts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.code} — {a.name}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.lines?.[idx]?.revenue_account?.message && (
+                    <p className="text-red-500 text-xs mt-1">{errors.lines[idx]?.revenue_account?.message}</p>
+                  )}
+                </div>
+                <div className="md:col-span-5">
+                  <Input label="Description" {...register(`lines.${idx}.description`)} placeholder="optional" />
+                </div>
+                <div className="md:col-span-2">
+                  <Input label="Amount" {...register(`lines.${idx}.amount`)} />
+                  {errors.lines?.[idx]?.amount?.message && (
+                    <p className="text-red-500 text-xs mt-1">{errors.lines[idx]?.amount?.message}</p>
+                  )}
+                </div>
+                <div className="md:col-span-1 flex justify-end">
+                  <Button type="button" variant="secondary" disabled={fields.length <= 1} onClick={() => remove(idx)}>
+                    ✕
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {mutation.isError && <p className="text-red-500 text-sm">{formatApiError(mutation.error)}</p>}
+
+        <div className="flex gap-3">
+          <Button type="submit" isLoading={mutation.isPending}>
+            {editId ? 'Save changes' : 'Create draft'}
+          </Button>
+          <Button type="button" variant="secondary" onClick={() => navigate('/app/opfinance/invoices')}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

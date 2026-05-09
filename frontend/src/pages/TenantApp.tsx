@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Landmark, Briefcase, LayoutDashboard, LogOut, Menu, Plane, Settings } from 'lucide-react';
+import { Landmark, Briefcase, LayoutDashboard, LogOut, Menu, Plane, Settings, Wallet } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { authApi } from '@/api/auth';
@@ -29,6 +29,13 @@ const TENANT_MODULES: Module[] = [
     icon: Briefcase,
     route: '/app/foundation/jobs',
     description: 'Party master and job core foundation',
+  },
+  {
+    id: 'opfinance',
+    label: 'Operational finance',
+    icon: Wallet,
+    route: '/app/opfinance/expenses',
+    description: 'Shared expenses, invoices, debit/credit notes, profitability',
   },
   {
     id: 'accounts',

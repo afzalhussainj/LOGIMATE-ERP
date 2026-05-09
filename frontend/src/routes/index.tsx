@@ -32,6 +32,20 @@ import { VoucherDetailPage } from '@/pages/accounts/VoucherDetailPage';
 import { LedgerReportPage } from '@/pages/accounts/LedgerReportPage';
 import { TrialBalancePage } from '@/pages/accounts/TrialBalancePage';
 import { ChequesPage } from '@/pages/accounts/ChequesPage';
+import { OperationalFinanceLayout } from '@/pages/opfinance/OperationalFinanceLayout';
+import { ProfitabilityPage } from '@/pages/opfinance/ProfitabilityPage';
+import { ExpenseListPage } from '@/pages/opfinance/expenses/ExpenseListPage';
+import { ExpenseDetailPage } from '@/pages/opfinance/expenses/ExpenseDetailPage';
+import { ExpenseFormPage } from '@/pages/opfinance/expenses/ExpenseFormPage';
+import { InvoiceListPage } from '@/pages/opfinance/invoices/InvoiceListPage';
+import { InvoiceDetailPage } from '@/pages/opfinance/invoices/InvoiceDetailPage';
+import { InvoiceFormPage } from '@/pages/opfinance/invoices/InvoiceFormPage';
+import { DebitNoteListPage } from '@/pages/opfinance/debit-notes/DebitNoteListPage';
+import { DebitNoteDetailPage } from '@/pages/opfinance/debit-notes/DebitNoteDetailPage';
+import { DebitNoteFormPage } from '@/pages/opfinance/debit-notes/DebitNoteFormPage';
+import { CreditNoteListPage } from '@/pages/opfinance/credit-notes/CreditNoteListPage';
+import { CreditNoteDetailPage } from '@/pages/opfinance/credit-notes/CreditNoteDetailPage';
+import { CreditNoteFormPage } from '@/pages/opfinance/credit-notes/CreditNoteFormPage';
 
 function RootRedirect() {
   const isInitialized = useAuthStore((s) => s.isInitialized);
@@ -121,6 +135,30 @@ const router = createBrowserRouter([
       {
         path: 'foundation/jobs/:id',
         element: <JobDetailPage />,
+      },
+      {
+        path: 'opfinance',
+        element: <OperationalFinanceLayout />,
+        children: [
+          { index: true, element: <Navigate to="expenses" replace /> },
+          { path: 'expenses', element: <ExpenseListPage /> },
+          { path: 'expenses/new', element: <ExpenseFormPage /> },
+          { path: 'expenses/:id', element: <ExpenseDetailPage /> },
+          { path: 'expenses/:id/edit', element: <ExpenseFormPage /> },
+          { path: 'invoices', element: <InvoiceListPage /> },
+          { path: 'invoices/new', element: <InvoiceFormPage /> },
+          { path: 'invoices/:id', element: <InvoiceDetailPage /> },
+          { path: 'invoices/:id/edit', element: <InvoiceFormPage /> },
+          { path: 'debit-notes', element: <DebitNoteListPage /> },
+          { path: 'debit-notes/new', element: <DebitNoteFormPage /> },
+          { path: 'debit-notes/:id', element: <DebitNoteDetailPage /> },
+          { path: 'debit-notes/:id/edit', element: <DebitNoteFormPage /> },
+          { path: 'credit-notes', element: <CreditNoteListPage /> },
+          { path: 'credit-notes/new', element: <CreditNoteFormPage /> },
+          { path: 'credit-notes/:id', element: <CreditNoteDetailPage /> },
+          { path: 'credit-notes/:id/edit', element: <CreditNoteFormPage /> },
+          { path: 'profitability', element: <ProfitabilityPage /> },
+        ],
       },
       {
         path: 'accounts',

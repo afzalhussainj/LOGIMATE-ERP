@@ -208,7 +208,7 @@ class JobViewSet(viewsets.ModelViewSet):
     def profitability(self, request, pk=None):
         job = self.get_object()
         data = calculate_job_profitability(job)
-        data["currency"] = job.primary_customer.currency.code
+        data["currency"] = data.get("base_currency_code") or job.primary_customer.currency.code
         return Response(data)
 
     @action(detail=True, methods=["get"], permission_classes=[IsAuthenticated, JobsReadPermission])
