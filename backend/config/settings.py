@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "apps.trucking",
     "apps.opfinance",
     "apps.warehouse",
+    "apps.reporting",
 ]
 
 MIDDLEWARE = [

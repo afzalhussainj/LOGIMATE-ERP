@@ -278,6 +278,7 @@ class ProfitabilityReportView(APIView):
         si_hbl = request.query_params.get("sea_import_hbl")
         sx_hbl = request.query_params.get("sea_export_hbl")
         cc_sheet = request.query_params.get("clearance_job_sheet")
+        module_type = request.query_params.get("module_type") or request.query_params.get("module")
 
         shipment_refs = {}
         for key, val in (
@@ -292,6 +293,7 @@ class ProfitabilityReportView(APIView):
         data = profitability_aggregate(
             tenant_id=tenant_id,
             job_id=int(job_id) if job_id else None,
+            module_type=module_type if module_type else None,
             primary_customer_id=int(pc) if pc else None,
             shipment_refs=shipment_refs or None,
             air_export_hawb_id=int(ae_hawb) if ae_hawb else None,

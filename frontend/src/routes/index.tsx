@@ -122,6 +122,11 @@ import { WarehouseDamageLossPage } from '@/pages/modules/warehouse/WarehouseDama
 import { WarehouseTransferPage } from '@/pages/modules/warehouse/WarehouseTransferPage';
 import { WarehouseAdjustmentPage } from '@/pages/modules/warehouse/WarehouseAdjustmentPage';
 import { WarehouseReportsPage } from '@/pages/modules/warehouse/WarehouseReportsPage';
+import { TenantDashboardPage } from '@/pages/TenantDashboardPage';
+import { ReportingLayout } from '@/pages/reporting/ReportingLayout';
+import { FinancialReportsPage } from '@/pages/reporting/FinancialReportsPage';
+import { OperationalReportsPage } from '@/pages/reporting/OperationalReportsPage';
+import { AuditReportsPage } from '@/pages/reporting/AuditReportsPage';
 import { TruckingLayout } from '@/pages/modules/trucking/TruckingLayout';
 import { TruckingVehiclesPage } from '@/pages/modules/trucking/TruckingVehiclesPage';
 import { TruckingDriversPage } from '@/pages/modules/trucking/TruckingDriversPage';
@@ -214,6 +219,18 @@ const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
+      { index: true, element: <Navigate to="dashboard" replace /> },
+      { path: 'dashboard', element: <TenantDashboardPage /> },
+      {
+        path: 'reporting',
+        element: <ReportingLayout />,
+        children: [
+          { index: true, element: <Navigate to="financial" replace /> },
+          { path: 'financial', element: <FinancialReportsPage /> },
+          { path: 'operational', element: <OperationalReportsPage /> },
+          { path: 'audit', element: <AuditReportsPage /> },
+        ],
+      },
       {
         path: 'air-import',
         element: <AirImportLayout />,

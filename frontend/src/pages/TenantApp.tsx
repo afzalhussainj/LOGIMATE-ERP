@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import {
   Anchor,
+  BarChart3,
   Briefcase,
   ClipboardList,
   Landmark,
@@ -34,6 +35,22 @@ interface Module {
 }
 
 const TENANT_MODULES: Module[] = [
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    route: '/app/dashboard',
+    activePath: '/app/dashboard',
+    description: 'Live KPIs and profitability snapshot',
+  },
+  {
+    id: 'reporting',
+    label: 'Reporting',
+    icon: BarChart3,
+    route: '/app/reporting/financial',
+    activePath: '/app/reporting',
+    description: 'Financial statements, operational roll-ups, audit trail',
+  },
   {
     id: 'air-import',
     label: 'Air Import',

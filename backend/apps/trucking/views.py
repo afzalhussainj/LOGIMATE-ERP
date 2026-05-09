@@ -31,6 +31,8 @@ from apps.trucking.serializers import (
     TruckingTripTransitionSerializer,
     TruckingVehicleSerializer,
 )
+from apps.reporting.models import TenantAuditAction
+from apps.reporting.services.tenant_audit import record_tenant_audit
 from apps.trucking.services.status import apply_transition
 
 
@@ -131,6 +133,7 @@ class TruckingTripViewSet(viewsets.ModelViewSet):
         trip = self.get_object()
         ser = TruckingTripTransitionSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
+        old_status = trip.status
         try:
             apply_transition(
                 trip=trip,
@@ -142,6 +145,17 @@ class TruckingTripViewSet(viewsets.ModelViewSet):
             detail = getattr(exc, "message_dict", None) or {"detail": exc.messages}
             raise DRFValidationError(detail=detail) from exc
         trip.refresh_from_db()
+        record_tenant_audit(
+            tenant_id=trip.tenant_id,
+            user=request.user,
+            action=TenantAuditAction.STATUS_CHANGE,
+            module="trucking",
+            entity_type="TruckingTrip",
+            entity_id=trip.id,
+            summary=f"{trip.trip_no}: {old_status} → {trip.status}",
+            payload_before={"status": old_status},
+            payload_after={"status": trip.status},
+        )
         return Response(
             TruckingTripSerializer(trip, context={"request": request, "include_history": True}).data
         )

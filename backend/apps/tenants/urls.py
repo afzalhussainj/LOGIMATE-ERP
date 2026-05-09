@@ -38,5 +38,6 @@ urlpatterns = [
     path('opfinance/', include('apps.opfinance.urls')),
     path('warehouse/', include('apps.warehouse.urls')),
     path('trucking/', include('apps.trucking.urls')),
+    path('reporting/', include('apps.reporting.urls')),
     path('', include(router.urls)),
 ]

@@ -291,6 +291,7 @@ class Command(BaseCommand):
             ("accounts.voucher.write", "Create and edit draft vouchers", None),
             ("accounts.voucher.post", "Post and reverse vouchers", None),
             ("accounts.reports.read", "View ledger and trial balance", None),
+            ("reporting.read", "View dashboards and cross-module operational/financial reports", None),
             ("accounts.cheque.read", "View cheques", None),
             ("accounts.cheque.write", "Manage cheques", None),
             ("accounts.config.read", "View accounting configuration", None),
