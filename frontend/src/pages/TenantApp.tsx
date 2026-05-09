@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Landmark, Briefcase, LayoutDashboard, LogOut, Menu, Plane, Send, Settings, Wallet } from 'lucide-react';
+import { Anchor, Landmark, Briefcase, LayoutDashboard, LogOut, Menu, Plane, Send, Settings, Wallet } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { authApi } from '@/api/auth';
@@ -34,6 +34,14 @@ const TENANT_MODULES: Module[] = [
     route: '/app/air-export/dashboard',
     activePath: '/app/air-export',
     description: 'Plan export jobs, MAWB/HAWB, documents, and commissions',
+  },
+  {
+    id: 'sea-import',
+    label: 'Sea Import',
+    icon: Anchor,
+    route: '/app/sea-import/dashboard',
+    activePath: '/app/sea-import',
+    description: 'Ocean import bookings, MBL/HBL, containers, and demurrage',
   },
   {
     id: 'foundation',

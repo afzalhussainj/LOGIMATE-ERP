@@ -32,6 +32,7 @@ urlpatterns = [
     path('accounts/', include('apps.accounts.urls')),
     path('air-import/', include('apps.air_import.urls')),
     path('air-export/', include('apps.air_export.urls')),
+    path('sea-import/', include('apps.sea_import.urls')),
     path('opfinance/', include('apps.opfinance.urls')),
     path('', include(router.urls)),
 ]

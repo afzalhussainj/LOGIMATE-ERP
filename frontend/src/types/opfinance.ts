@@ -23,6 +23,7 @@ export interface Expense {
   payable_account: number;
   air_import_hawb?: number | null;
   air_export_hawb?: number | null;
+  sea_import_hbl?: number | null;
   shipment_refs?: Record<string, string>;
   narration?: string;
   status: OperationalDocStatus;
@@ -57,6 +58,7 @@ export interface Invoice {
   air_import_hawb?: number | null;
   air_export_hawb?: number | null;
   air_export_mawb?: number | null;
+  sea_import_hbl?: number | null;
   shipment_refs?: Record<string, string>;
   narration?: string;
   status: OperationalDocStatus;

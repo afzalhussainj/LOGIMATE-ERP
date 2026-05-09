@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { airExportApi } from '@/api/airExport';
+import { seaImportApi } from '@/api/seaImport';
 import { airImportApi } from '@/api/airImport';
 import { opfinanceApi } from '@/api/opfinance';
 import { Input } from '@/components/ui/Input';
@@ -54,6 +55,7 @@ const schema = z.object({
   lines: z.array(lineSchema).min(1, 'Add at least one line'),
   air_import_hawb: z.union([z.literal(0), z.coerce.number().int().positive()]),
   air_export_hawb: z.union([z.literal(0), z.coerce.number().int().positive()]),
+  sea_import_hbl: z.union([z.literal(0), z.coerce.number().int().positive()]),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -98,6 +100,7 @@ export function ExpenseFormPage() {
       lines: [{ expense_account: 0, description: '', amount: '' }],
       air_import_hawb: 0,
       air_export_hawb: 0,
+      sea_import_hbl: 0,
     },
   });
 
@@ -119,6 +122,12 @@ export function ExpenseFormPage() {
     enabled: Number(jobId) > 0 && moduleType === 'air_export',
   });
 
+  const hblsSeaImport = useQuery({
+    queryKey: ['sea-import', 'hbls', 'job', jobId],
+    queryFn: () => seaImportApi.listHbls({ job: jobId, page_size: 100 }),
+    enabled: Number(jobId) > 0 && moduleType === 'sea_import',
+  });
+
   useEffect(() => {
     const j = jobs.find((x) => x.id === Number(jobId));
     if (j) setValue('module_type', j.module_type as JobModuleType);
@@ -129,9 +138,11 @@ export function ExpenseFormPage() {
     const j = searchParams.get('job');
     const h = searchParams.get('air_import_hawb');
     const he = searchParams.get('air_export_hawb');
+    const hs = searchParams.get('sea_import_hbl');
     if (j) setValue('job', Number(j), { shouldValidate: true });
     if (h) setValue('air_import_hawb', Number(h), { shouldValidate: true });
     if (he) setValue('air_export_hawb', Number(he), { shouldValidate: true });
+    if (hs) setValue('sea_import_hbl', Number(hs), { shouldValidate: true });
   }, [searchParams, setValue, editId]);
 
   useEffect(() => {
@@ -155,6 +166,7 @@ export function ExpenseFormPage() {
       })),
       air_import_hawb: row.air_import_hawb ?? 0,
       air_export_hawb: row.air_export_hawb ?? 0,
+      sea_import_hbl: row.sea_import_hbl ?? 0,
     });
   }, [existing.data, reset]);
 
@@ -173,6 +185,7 @@ export function ExpenseFormPage() {
         shipment_refs: shipmentRefsToPayload(data.refs),
         air_import_hawb: data.module_type === 'air_import' && data.air_import_hawb > 0 ? data.air_import_hawb : null,
         air_export_hawb: data.module_type === 'air_export' && data.air_export_hawb > 0 ? data.air_export_hawb : null,
+        sea_import_hbl: data.module_type === 'sea_import' && data.sea_import_hbl > 0 ? data.sea_import_hbl : null,
         lines: data.lines.map((ln) => ({
           expense_account: ln.expense_account,
           description: ln.description?.trim() || '',
@@ -277,6 +290,26 @@ export function ExpenseFormPage() {
               </select>
               <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
                 Links posted amounts to this house bill for profitability filtering.
+              </p>
+            </div>
+          )}
+
+          {moduleType === 'sea_import' && Number(jobId) > 0 && (
+            <div className="md:col-span-2">
+              <label className="block text-sm mb-1">Sea Import HBL (optional)</label>
+              <select
+                className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900"
+                {...register('sea_import_hbl', { valueAsNumber: true })}
+              >
+                <option value={0}>None</option>
+                {(hblsSeaImport.data?.results ?? []).map((hb) => (
+                  <option key={hb.id} value={hb.id}>
+                    {hb.hbl_no} — job {hb.job_no ?? hb.job}
+                  </option>
+                ))}
+              </select>
+              <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
+                Links posted expense lines for profitability scoped to this HBL.
               </p>
             </div>
           )}

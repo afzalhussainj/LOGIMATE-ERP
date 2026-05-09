@@ -42,6 +42,38 @@ import {
   AutomationPage as ExportAutomationPage,
   NotificationsPage as ExportNotificationsPage,
 } from '@/pages/modules/air-export/pages/ProcessPages';
+import { SeaImportLayout } from '@/pages/modules/sea-import/SeaImportLayout';
+import { SeaImportDashboardPage } from '@/pages/modules/sea-import/pages/SeaImportDashboardPage';
+import { SeaImportJobsHintPage } from '@/pages/modules/sea-import/pages/SeaImportJobsHintPage';
+import { ImportBookingListPage } from '@/pages/modules/sea-import/pages/ImportBookingListPage';
+import { ImportBookingFormPage } from '@/pages/modules/sea-import/pages/ImportBookingFormPage';
+import { ImportBookingDetailPage } from '@/pages/modules/sea-import/pages/ImportBookingDetailPage';
+import { ImportMblListPage } from '@/pages/modules/sea-import/pages/ImportMblListPage';
+import { ImportMblFormPage } from '@/pages/modules/sea-import/pages/ImportMblFormPage';
+import { ImportMblDetailPage } from '@/pages/modules/sea-import/pages/ImportMblDetailPage';
+import { ImportHblListPage } from '@/pages/modules/sea-import/pages/ImportHblListPage';
+import { ImportHblFormPage } from '@/pages/modules/sea-import/pages/ImportHblFormPage';
+import { ImportHblDetailPage } from '@/pages/modules/sea-import/pages/ImportHblDetailPage';
+import { ImportContainerListPage } from '@/pages/modules/sea-import/pages/ImportContainerListPage';
+import { ImportContainerFormPage } from '@/pages/modules/sea-import/pages/ImportContainerFormPage';
+import { ImportContainerDetailPage } from '@/pages/modules/sea-import/pages/ImportContainerDetailPage';
+import { ImportDemurragePage } from '@/pages/modules/sea-import/pages/ImportDemurragePage';
+import { ImportPortsVesselsPage } from '@/pages/modules/sea-import/pages/ImportPortsVesselsPage';
+import {
+  SeaImportSummaryReportPage,
+  CostAnalysisPage as SeaImportCostAnalysisPage,
+  PerformanceMetricsPage as SeaImportPerformanceMetricsPage,
+} from '@/pages/modules/sea-import/pages/ReportPages';
+import {
+  SystemConfigPage as SeaImportSystemConfigPage,
+  AuditLogsPage as SeaImportAuditLogsPage,
+  DataSyncPage as SeaImportDataSyncPage,
+} from '@/pages/modules/sea-import/pages/MaintenancePages';
+import {
+  WorkflowPage as SeaImportWorkflowPage,
+  AutomationPage as SeaImportAutomationPage,
+  NotificationsPage as SeaImportNotificationsPage,
+} from '@/pages/modules/sea-import/pages/ProcessPages';
 import { TenantOwnerOnlyRoute } from '@/routes/TenantOwnerOnlyRoute';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import { BrandingSettingsPage } from '@/pages/settings/BrandingSettingsPage';
@@ -174,6 +206,41 @@ const router = createBrowserRouter([
           { path: 'process/workflow', element: <ExportWorkflowPage /> },
           { path: 'process/automation', element: <ExportAutomationPage /> },
           { path: 'process/notifications', element: <ExportNotificationsPage /> },
+        ],
+      },
+      {
+        path: 'sea-import',
+        element: <SeaImportLayout />,
+        children: [
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: 'dashboard', element: <SeaImportDashboardPage /> },
+          { path: 'dashboard/jobs-hint', element: <SeaImportJobsHintPage /> },
+          { path: 'operations/bookings', element: <ImportBookingListPage /> },
+          { path: 'operations/bookings/new', element: <ImportBookingFormPage /> },
+          { path: 'operations/bookings/:id', element: <ImportBookingDetailPage /> },
+          { path: 'operations/bookings/:id/edit', element: <ImportBookingFormPage /> },
+          { path: 'operations/mbls', element: <ImportMblListPage /> },
+          { path: 'operations/mbls/new', element: <ImportMblFormPage /> },
+          { path: 'operations/mbls/:id', element: <ImportMblDetailPage /> },
+          { path: 'operations/mbls/:id/edit', element: <ImportMblFormPage /> },
+          { path: 'operations/hbls', element: <ImportHblListPage /> },
+          { path: 'operations/hbls/new', element: <ImportHblFormPage /> },
+          { path: 'operations/hbls/:id', element: <ImportHblDetailPage /> },
+          { path: 'operations/hbls/:id/edit', element: <ImportHblFormPage /> },
+          { path: 'operations/containers', element: <ImportContainerListPage /> },
+          { path: 'operations/containers/new', element: <ImportContainerFormPage /> },
+          { path: 'operations/containers/:id', element: <ImportContainerDetailPage /> },
+          { path: 'operations/demurrage', element: <ImportDemurragePage /> },
+          { path: 'operations/ports-vessels', element: <ImportPortsVesselsPage /> },
+          { path: 'reports/summary', element: <SeaImportSummaryReportPage /> },
+          { path: 'reports/cost-analysis', element: <SeaImportCostAnalysisPage /> },
+          { path: 'reports/performance', element: <SeaImportPerformanceMetricsPage /> },
+          { path: 'maintenance/system-config', element: <SeaImportSystemConfigPage /> },
+          { path: 'maintenance/audit-logs', element: <SeaImportAuditLogsPage /> },
+          { path: 'maintenance/data-sync', element: <SeaImportDataSyncPage /> },
+          { path: 'process/workflow', element: <SeaImportWorkflowPage /> },
+          { path: 'process/automation', element: <SeaImportAutomationPage /> },
+          { path: 'process/notifications', element: <SeaImportNotificationsPage /> },
         ],
       },
       {

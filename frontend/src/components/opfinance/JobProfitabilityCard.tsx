@@ -14,10 +14,17 @@ interface JobProfitabilityCardProps {
   initialHawb?: string;
   /** When set, prefills export HAWB id filter (air export). */
   initialAirExportHawbId?: number;
+  /** When set, prefills Sea Import HBL id filter. */
+  initialSeaImportHblId?: number;
 }
 
 /** Reusable profitability summary; supply filters then Run. */
-export function JobProfitabilityCard({ initialJobId, initialHawb, initialAirExportHawbId }: JobProfitabilityCardProps) {
+export function JobProfitabilityCard({
+  initialJobId,
+  initialHawb,
+  initialAirExportHawbId,
+  initialSeaImportHblId,
+}: JobProfitabilityCardProps) {
   const { isDark } = useTheme();
   const [jobId, setJobId] = useState(initialJobId ? String(initialJobId) : '');
   const [customerId, setCustomerId] = useState('');
@@ -26,9 +33,10 @@ export function JobProfitabilityCard({ initialJobId, initialHawb, initialAirExpo
   const [mawb, setMawb] = useState('');
   const [mbl, setMbl] = useState('');
   const [aeHawb, setAeHawb] = useState(initialAirExportHawbId ? String(initialAirExportHawbId) : '');
+  const [siHbl, setSiHbl] = useState(initialSeaImportHblId ? String(initialSeaImportHblId) : '');
 
   const q = useQuery({
-    queryKey: ['opfinance', 'profitability', jobId, customerId, hawb, hbl, mawb, mbl, aeHawb],
+    queryKey: ['opfinance', 'profitability', jobId, customerId, hawb, hbl, mawb, mbl, aeHawb, siHbl],
     queryFn: () =>
       opfinanceApi.profitability({
         job: jobId || undefined,
@@ -38,6 +46,7 @@ export function JobProfitabilityCard({ initialJobId, initialHawb, initialAirExpo
         mawb: mawb || undefined,
         mbl: mbl || undefined,
         air_export_hawb: aeHawb || undefined,
+        sea_import_hbl: siHbl || undefined,
       }),
     enabled: false,
   });
@@ -62,6 +71,12 @@ export function JobProfitabilityCard({ initialJobId, initialHawb, initialAirExpo
           label="Air export HAWB id"
           value={aeHawb}
           onChange={(e) => setAeHawb(e.target.value)}
+          placeholder="optional PK"
+        />
+        <Input
+          label="Sea import HBL id"
+          value={siHbl}
+          onChange={(e) => setSiHbl(e.target.value)}
           placeholder="optional PK"
         />
         <Button type="button" onClick={() => void q.refetch()}>
