@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Landmark, Briefcase, LayoutDashboard, LogOut, Menu, Plane, Settings, Wallet } from 'lucide-react';
+import { Landmark, Briefcase, LayoutDashboard, LogOut, Menu, Plane, Send, Settings, Wallet } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { authApi } from '@/api/auth';
@@ -26,6 +26,14 @@ const TENANT_MODULES: Module[] = [
     route: '/app/air-import/dashboard',
     activePath: '/app/air-import',
     description: 'Manage air import shipments and documentation',
+  },
+  {
+    id: 'air-export',
+    label: 'Air Export',
+    icon: Send,
+    route: '/app/air-export/dashboard',
+    activePath: '/app/air-export',
+    description: 'Plan export jobs, MAWB/HAWB, documents, and commissions',
   },
   {
     id: 'foundation',

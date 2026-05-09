@@ -6,6 +6,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from apps.accounts.models import Account
+from apps.air_export.models import AirExportHAWB, AirExportMAWB
 from apps.air_import.models import AirImportHAWB
 from apps.foundation.models import Branch, Currency, Job, Party
 from apps.opfinance.models import (
@@ -50,6 +51,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "payable_account",
             "shipment_refs",
             "air_import_hawb",
+            "air_export_hawb",
             "narration",
             "status",
             "status_display",
@@ -81,6 +83,8 @@ class ExpenseSerializer(serializers.ModelSerializer):
         self.fields["payable_account"].queryset = Account.objects.filter(tenant=tenant)
         if "air_import_hawb" in self.fields:
             self.fields["air_import_hawb"].queryset = AirImportHAWB.objects.filter(tenant=tenant)
+        if "air_export_hawb" in self.fields:
+            self.fields["air_export_hawb"].queryset = AirExportHAWB.objects.filter(tenant=tenant)
 
     def validate_exchange_rate(self, value):
         if value is None or value <= 0:
@@ -92,9 +96,13 @@ class ExpenseSerializer(serializers.ModelSerializer):
         mt = attrs.get("module_type") or getattr(self.instance, "module_type", None)
         if job and mt and job.module_type != mt:
             raise serializers.ValidationError({"module_type": "Must match the job module type."})
-        hawb = attrs.get("air_import_hawb") or getattr(self.instance, "air_import_hawb", None)
+        ai_hawb = attrs.get("air_import_hawb") or getattr(self.instance, "air_import_hawb", None)
+        ae_hawb = attrs.get("air_export_hawb") or getattr(self.instance, "air_export_hawb", None)
+        if ai_hawb and ae_hawb:
+            raise serializers.ValidationError("Choose either an Air Import or Air Export HAWB reference, not both.")
+        hawb = ai_hawb or ae_hawb
         if hawb and job and hawb.job_id != job.pk:
-            raise serializers.ValidationError({"job": "Must match the selected Air Import HAWB job."})
+            raise serializers.ValidationError({"job": "Must match the selected HAWB job."})
         return attrs
 
     def create(self, validated_data):
@@ -133,9 +141,11 @@ class ExpenseSerializer(serializers.ModelSerializer):
         return instance
 
     def _merge_hawb_shipment_refs(self, validated_data):
-        hawb = validated_data.get("air_import_hawb")
+        hawb = validated_data.get("air_import_hawb") or validated_data.get("air_export_hawb")
         if hawb is None and self.instance:
-            hawb = getattr(self.instance, "air_import_hawb", None)
+            hawb = getattr(self.instance, "air_import_hawb", None) or getattr(
+                self.instance, "air_export_hawb", None
+            )
         if hawb is None:
             return validated_data
         refs = dict(validated_data.get("shipment_refs") or {})
@@ -174,6 +184,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "receivable_account",
             "shipment_refs",
             "air_import_hawb",
+            "air_export_hawb",
+            "air_export_mawb",
             "narration",
             "status",
             "status_display",
@@ -206,6 +218,10 @@ class InvoiceSerializer(serializers.ModelSerializer):
         self.fields["parent_invoice"].queryset = Invoice.objects.filter(tenant=tenant)
         if "air_import_hawb" in self.fields:
             self.fields["air_import_hawb"].queryset = AirImportHAWB.objects.filter(tenant=tenant)
+        if "air_export_hawb" in self.fields:
+            self.fields["air_export_hawb"].queryset = AirExportHAWB.objects.filter(tenant=tenant)
+        if "air_export_mawb" in self.fields:
+            self.fields["air_export_mawb"].queryset = AirExportMAWB.objects.filter(tenant=tenant)
 
     def validate_exchange_rate(self, value):
         if value is None or value <= 0:
@@ -217,9 +233,13 @@ class InvoiceSerializer(serializers.ModelSerializer):
         mt = attrs.get("module_type") or getattr(self.instance, "module_type", None)
         if job and mt and job.module_type != mt:
             raise serializers.ValidationError({"module_type": "Must match the job module type."})
-        hawb = attrs.get("air_import_hawb") or getattr(self.instance, "air_import_hawb", None)
+        ai_hawb = attrs.get("air_import_hawb") or getattr(self.instance, "air_import_hawb", None)
+        ae_hawb = attrs.get("air_export_hawb") or getattr(self.instance, "air_export_hawb", None)
+        if ai_hawb and ae_hawb:
+            raise serializers.ValidationError("Choose either an Air Import or Air Export HAWB reference, not both.")
+        hawb = ai_hawb or ae_hawb
         if hawb and job and hawb.job_id != job.pk:
-            raise serializers.ValidationError({"job": "Must match the selected Air Import HAWB job."})
+            raise serializers.ValidationError({"job": "Must match the selected HAWB job."})
         return attrs
 
     def create(self, validated_data):
@@ -258,9 +278,11 @@ class InvoiceSerializer(serializers.ModelSerializer):
         return instance
 
     def _merge_hawb_shipment_refs(self, validated_data):
-        hawb = validated_data.get("air_import_hawb")
+        hawb = validated_data.get("air_import_hawb") or validated_data.get("air_export_hawb")
         if hawb is None and self.instance:
-            hawb = getattr(self.instance, "air_import_hawb", None)
+            hawb = getattr(self.instance, "air_import_hawb", None) or getattr(
+                self.instance, "air_export_hawb", None
+            )
         if hawb is None:
             return validated_data
         refs = dict(validated_data.get("shipment_refs") or {})

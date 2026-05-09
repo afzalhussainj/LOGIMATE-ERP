@@ -261,8 +261,8 @@ class Command(BaseCommand):
         permissions_data = [
             ("air_import.read", "View Air Import (MAWB, HAWB, manifest, delivery orders, amendments)", modules[0]),
             ("air_import.write", "Create/update Air Import MAWB/HAWB and operational documents", modules[0]),
-            ("air_export.transactions.read", "View air export transactions", modules[1]),
-            ("air_export.transactions.write", "Create/Edit air export transactions", modules[1]),
+            ("air_export.read", "View Air Export (MAWB, HAWB, documents, commission preview)", modules[1]),
+            ("air_export.write", "Create/update Air Export MAWB/HAWB and operational documents", modules[1]),
             ("foundation.parties.read", "View party master", None),
             ("foundation.parties.write", "Create/update party master", None),
             ("foundation.currencies.read", "View currencies and exchange rates", None),

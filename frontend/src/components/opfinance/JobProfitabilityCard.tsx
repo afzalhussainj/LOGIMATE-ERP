@@ -12,10 +12,12 @@ interface JobProfitabilityCardProps {
   initialJobId?: number;
   /** When set, prefills HAWB contains (air import). */
   initialHawb?: string;
+  /** When set, prefills export HAWB id filter (air export). */
+  initialAirExportHawbId?: number;
 }
 
 /** Reusable profitability summary; supply filters then Run. */
-export function JobProfitabilityCard({ initialJobId, initialHawb }: JobProfitabilityCardProps) {
+export function JobProfitabilityCard({ initialJobId, initialHawb, initialAirExportHawbId }: JobProfitabilityCardProps) {
   const { isDark } = useTheme();
   const [jobId, setJobId] = useState(initialJobId ? String(initialJobId) : '');
   const [customerId, setCustomerId] = useState('');
@@ -23,9 +25,10 @@ export function JobProfitabilityCard({ initialJobId, initialHawb }: JobProfitabi
   const [hbl, setHbl] = useState('');
   const [mawb, setMawb] = useState('');
   const [mbl, setMbl] = useState('');
+  const [aeHawb, setAeHawb] = useState(initialAirExportHawbId ? String(initialAirExportHawbId) : '');
 
   const q = useQuery({
-    queryKey: ['opfinance', 'profitability', jobId, customerId, hawb, hbl, mawb, mbl],
+    queryKey: ['opfinance', 'profitability', jobId, customerId, hawb, hbl, mawb, mbl, aeHawb],
     queryFn: () =>
       opfinanceApi.profitability({
         job: jobId || undefined,
@@ -34,6 +37,7 @@ export function JobProfitabilityCard({ initialJobId, initialHawb }: JobProfitabi
         hbl: hbl || undefined,
         mawb: mawb || undefined,
         mbl: mbl || undefined,
+        air_export_hawb: aeHawb || undefined,
       }),
     enabled: false,
   });
@@ -54,6 +58,12 @@ export function JobProfitabilityCard({ initialJobId, initialHawb }: JobProfitabi
         <Input label="HBL contains" value={hbl} onChange={(e) => setHbl(e.target.value)} placeholder="optional" />
         <Input label="MAWB contains" value={mawb} onChange={(e) => setMawb(e.target.value)} placeholder="optional" />
         <Input label="MBL contains" value={mbl} onChange={(e) => setMbl(e.target.value)} placeholder="optional" />
+        <Input
+          label="Air export HAWB id"
+          value={aeHawb}
+          onChange={(e) => setAeHawb(e.target.value)}
+          placeholder="optional PK"
+        />
         <Button type="button" onClick={() => void q.refetch()}>
           Run
         </Button>

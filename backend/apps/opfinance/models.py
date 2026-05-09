@@ -96,6 +96,13 @@ class Expense(TimestampedModel):
         blank=True,
         related_name="expenses",
     )
+    air_export_hawb = models.ForeignKey(
+        "air_export.AirExportHAWB",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="expenses",
+    )
     narration = models.TextField(blank=True)
     status = models.CharField(
         max_length=16,
@@ -153,6 +160,13 @@ class Expense(TimestampedModel):
                 raise ValidationError({"air_import_hawb": "HAWB must belong to tenant."})
             if self.air_import_hawb.job_id != self.job_id:
                 raise ValidationError({"job": "Must match the Air Import HAWB job."})
+        if self.air_export_hawb_id:
+            if self.air_export_hawb.tenant_id != self.tenant_id:
+                raise ValidationError({"air_export_hawb": "HAWB must belong to tenant."})
+            if self.air_export_hawb.job_id != self.job_id:
+                raise ValidationError({"job": "Must match the Air Export HAWB job."})
+        if self.air_import_hawb_id and self.air_export_hawb_id:
+            raise ValidationError("Link expense to either an import or export HAWB, not both.")
 
     def save(self, *args, **kwargs) -> None:
         self.full_clean()
@@ -236,6 +250,20 @@ class Invoice(TimestampedModel):
         blank=True,
         related_name="invoices",
     )
+    air_export_hawb = models.ForeignKey(
+        "air_export.AirExportHAWB",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invoices",
+    )
+    air_export_mawb = models.ForeignKey(
+        "air_export.AirExportMAWB",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invoices",
+    )
     narration = models.TextField(blank=True)
     status = models.CharField(
         max_length=16,
@@ -297,12 +325,29 @@ class Invoice(TimestampedModel):
             if self.parent_invoice.tenant_id != self.tenant_id:
                 raise ValidationError({"parent_invoice": "Parent invoice belongs to another tenant."})
             if self.parent_invoice.job_id != self.job_id:
-                raise ValidationError({"parent_invoice": "Master invoice must be for the same job."})
+                same_export_mawb = (
+                    self.parent_invoice.air_export_mawb_id
+                    and self.air_export_mawb_id
+                    and self.parent_invoice.air_export_mawb_id == self.air_export_mawb_id
+                )
+                if not same_export_mawb:
+                    raise ValidationError(
+                        {"parent_invoice": "Master invoice must be for the same job or same export MAWB."}
+                    )
         if self.air_import_hawb_id:
             if self.air_import_hawb.tenant_id != self.tenant_id:
                 raise ValidationError({"air_import_hawb": "HAWB must belong to tenant."})
             if self.air_import_hawb.job_id != self.job_id:
                 raise ValidationError({"job": "Must match the Air Import HAWB job."})
+        if self.air_export_hawb_id:
+            if self.air_export_hawb.tenant_id != self.tenant_id:
+                raise ValidationError({"air_export_hawb": "HAWB must belong to tenant."})
+            if self.air_export_hawb.job_id != self.job_id:
+                raise ValidationError({"job": "Must match the Air Export HAWB job."})
+        if self.air_export_mawb_id and self.air_export_mawb.tenant_id != self.tenant_id:
+            raise ValidationError({"air_export_mawb": "MAWB must belong to tenant."})
+        if self.air_import_hawb_id and self.air_export_hawb_id:
+            raise ValidationError("Link invoice to either an import or export HAWB, not both.")
 
     def save(self, *args, **kwargs) -> None:
         self.full_clean()

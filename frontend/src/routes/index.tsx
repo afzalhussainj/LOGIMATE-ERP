@@ -17,6 +17,31 @@ import { HawbDetailPage } from '@/pages/modules/air-import/pages/HawbDetailPage'
 import { ShipmentAnalyticsPage, CostAnalysisPage, PerformanceMetricsPage } from '@/pages/modules/air-import/pages/ReportPages';
 import { SystemConfigPage, AuditLogsPage, DataSyncPage } from '@/pages/modules/air-import/pages/MaintenancePages';
 import { WorkflowPage, AutomationPage, NotificationsPage } from '@/pages/modules/air-import/pages/ProcessPages';
+import { AirExportLayout } from '@/pages/modules/air-export/AirExportLayout';
+import { AirExportDashboardPage } from '@/pages/modules/air-export/pages/AirExportDashboardPage';
+import { ExportJobsHintPage } from '@/pages/modules/air-export/pages/ExportJobsHintPage';
+import { ExportMawbListPage } from '@/pages/modules/air-export/pages/ExportMawbListPage';
+import { ExportMawbFormPage } from '@/pages/modules/air-export/pages/ExportMawbFormPage';
+import { ExportMawbDetailPage } from '@/pages/modules/air-export/pages/ExportMawbDetailPage';
+import { ExportHawbListPage } from '@/pages/modules/air-export/pages/ExportHawbListPage';
+import { ExportHawbFormPage } from '@/pages/modules/air-export/pages/ExportHawbFormPage';
+import { ExportHawbDetailPage } from '@/pages/modules/air-export/pages/ExportHawbDetailPage';
+import { ExportCommissionReportPage } from '@/pages/modules/air-export/pages/ExportCommissionReportPage';
+import {
+  ShipmentAnalyticsPage as ExportShipmentAnalyticsPage,
+  CostAnalysisPage as ExportCostAnalysisPage,
+  PerformanceMetricsPage as ExportPerformanceMetricsPage,
+} from '@/pages/modules/air-export/pages/ReportPages';
+import {
+  SystemConfigPage as ExportSystemConfigPage,
+  AuditLogsPage as ExportAuditLogsPage,
+  DataSyncPage as ExportDataSyncPage,
+} from '@/pages/modules/air-export/pages/MaintenancePages';
+import {
+  WorkflowPage as ExportWorkflowPage,
+  AutomationPage as ExportAutomationPage,
+  NotificationsPage as ExportNotificationsPage,
+} from '@/pages/modules/air-export/pages/ProcessPages';
 import { TenantOwnerOnlyRoute } from '@/routes/TenantOwnerOnlyRoute';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import { BrandingSettingsPage } from '@/pages/settings/BrandingSettingsPage';
@@ -122,6 +147,33 @@ const router = createBrowserRouter([
           { path: 'process/workflow', element: <WorkflowPage /> },
           { path: 'process/automation', element: <AutomationPage /> },
           { path: 'process/notifications', element: <NotificationsPage /> },
+        ],
+      },
+      {
+        path: 'air-export',
+        element: <AirExportLayout />,
+        children: [
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: 'dashboard', element: <AirExportDashboardPage /> },
+          { path: 'dashboard/jobs-hint', element: <ExportJobsHintPage /> },
+          { path: 'operations/mawbs', element: <ExportMawbListPage /> },
+          { path: 'operations/mawbs/new', element: <ExportMawbFormPage /> },
+          { path: 'operations/mawbs/:id', element: <ExportMawbDetailPage /> },
+          { path: 'operations/mawbs/:id/edit', element: <ExportMawbFormPage /> },
+          { path: 'operations/hawbs', element: <ExportHawbListPage /> },
+          { path: 'operations/hawbs/new', element: <ExportHawbFormPage /> },
+          { path: 'operations/hawbs/:id', element: <ExportHawbDetailPage /> },
+          { path: 'operations/hawbs/:id/edit', element: <ExportHawbFormPage /> },
+          { path: 'reports/shipment-analytics', element: <ExportShipmentAnalyticsPage /> },
+          { path: 'reports/commission', element: <ExportCommissionReportPage /> },
+          { path: 'reports/cost-analysis', element: <ExportCostAnalysisPage /> },
+          { path: 'reports/performance', element: <ExportPerformanceMetricsPage /> },
+          { path: 'maintenance/system-config', element: <ExportSystemConfigPage /> },
+          { path: 'maintenance/audit-logs', element: <ExportAuditLogsPage /> },
+          { path: 'maintenance/data-sync', element: <ExportDataSyncPage /> },
+          { path: 'process/workflow', element: <ExportWorkflowPage /> },
+          { path: 'process/automation', element: <ExportAutomationPage /> },
+          { path: 'process/notifications', element: <ExportNotificationsPage /> },
         ],
       },
       {

@@ -25,6 +25,7 @@ def profitability_aggregate(
     job_id: int | None = None,
     primary_customer_id: int | None = None,
     shipment_refs: dict[str, str] | None = None,
+    air_export_hawb_id: int | None = None,
 ) -> dict[str, Any]:
     job_qs = Job.objects.filter(tenant_id=tenant_id)
     if job_id is not None:
@@ -84,6 +85,10 @@ def profitability_aggregate(
         dn_q = dn_q.filter(debit_note__shipment_refs__contains=shipment_refs)
         cn_q = cn_q.filter(credit_note__shipment_refs__contains=shipment_refs)
         ex_q = ex_q.filter(expense__shipment_refs__contains=shipment_refs)
+
+    if air_export_hawb_id is not None:
+        inv_q = inv_q.filter(invoice__air_export_hawb_id=air_export_hawb_id)
+        ex_q = ex_q.filter(expense__air_export_hawb_id=air_export_hawb_id)
 
     inv_amt = sum_lines(inv_q)
     dn_amt = sum_lines(dn_q)

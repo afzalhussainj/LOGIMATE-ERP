@@ -268,6 +268,7 @@ class ProfitabilityReportView(APIView):
         hbl = request.query_params.get("hbl")
         mawb = request.query_params.get("mawb")
         mbl = request.query_params.get("mbl")
+        ae_hawb = request.query_params.get("air_export_hawb")
 
         shipment_refs = {}
         for key, val in (
@@ -284,6 +285,7 @@ class ProfitabilityReportView(APIView):
             job_id=int(job_id) if job_id else None,
             primary_customer_id=int(pc) if pc else None,
             shipment_refs=shipment_refs or None,
+            air_export_hawb_id=int(ae_hawb) if ae_hawb else None,
         )
         return Response(data)
 

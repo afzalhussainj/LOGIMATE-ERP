@@ -4,6 +4,7 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { airExportApi } from '@/api/airExport';
 import { airImportApi } from '@/api/airImport';
 import { opfinanceApi } from '@/api/opfinance';
 import { Input } from '@/components/ui/Input';
@@ -54,6 +55,7 @@ const schema = z.object({
   }),
   lines: z.array(lineSchema).min(1, 'Add at least one line'),
   air_import_hawb: z.union([z.literal(0), z.coerce.number().int().positive()]),
+  air_export_hawb: z.union([z.literal(0), z.coerce.number().int().positive()]),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -99,6 +101,7 @@ export function InvoiceFormPage() {
       refs: emptyShipmentRefs(),
       lines: [{ revenue_account: 0, description: '', amount: '' }],
       air_import_hawb: 0,
+      air_export_hawb: 0,
     },
   });
 
@@ -108,10 +111,16 @@ export function InvoiceFormPage() {
   const moduleType = watch('module_type');
   const jobs = lookups.jobs;
 
-  const hawbsForJob = useQuery({
+  const hawbsAirImport = useQuery({
     queryKey: ['air-import', 'hawbs', 'job', jobId],
     queryFn: () => airImportApi.listHawbs({ job: jobId, page_size: 100 }),
     enabled: Number(jobId) > 0 && moduleType === 'air_import',
+  });
+
+  const hawbsAirExport = useQuery({
+    queryKey: ['air-export', 'hawbs', 'job', jobId],
+    queryFn: () => airExportApi.listHawbs({ job: jobId, page_size: 100 }),
+    enabled: Number(jobId) > 0 && moduleType === 'air_export',
   });
 
   useEffect(() => {
@@ -123,8 +132,10 @@ export function InvoiceFormPage() {
     if (editId != null) return;
     const j = searchParams.get('job');
     const h = searchParams.get('air_import_hawb');
+    const he = searchParams.get('air_export_hawb');
     if (j) setValue('job', Number(j), { shouldValidate: true });
     if (h) setValue('air_import_hawb', Number(h), { shouldValidate: true });
+    if (he) setValue('air_export_hawb', Number(he), { shouldValidate: true });
   }, [searchParams, setValue, editId]);
 
   useEffect(() => {
@@ -149,6 +160,7 @@ export function InvoiceFormPage() {
         amount: ln.amount,
       })),
       air_import_hawb: row.air_import_hawb ?? 0,
+      air_export_hawb: row.air_export_hawb ?? 0,
     });
   }, [existing.data, reset]);
 
@@ -168,7 +180,8 @@ export function InvoiceFormPage() {
         receivable_account: data.receivable_account,
         narration: data.narration?.trim() || '',
         shipment_refs: shipmentRefsToPayload(data.refs),
-        air_import_hawb: data.air_import_hawb > 0 ? data.air_import_hawb : null,
+        air_import_hawb: data.module_type === 'air_import' && data.air_import_hawb > 0 ? data.air_import_hawb : null,
+        air_export_hawb: data.module_type === 'air_export' && data.air_export_hawb > 0 ? data.air_export_hawb : null,
         lines: data.lines.map((ln) => ({
           revenue_account: ln.revenue_account,
           description: ln.description?.trim() || '',
@@ -261,7 +274,24 @@ export function InvoiceFormPage() {
                 {...register('air_import_hawb', { valueAsNumber: true })}
               >
                 <option value={0}>None</option>
-                {(hawbsForJob.data?.results ?? []).map((h) => (
+                {(hawbsAirImport.data?.results ?? []).map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.hawb_no}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {moduleType === 'air_export' && Number(jobId) > 0 && (
+            <div className="md:col-span-2">
+              <label className="block text-sm mb-1">Air Export HAWB (optional)</label>
+              <select
+                className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900"
+                {...register('air_export_hawb', { valueAsNumber: true })}
+              >
+                <option value={0}>None</option>
+                {(hawbsAirExport.data?.results ?? []).map((h) => (
                   <option key={h.id} value={h.id}>
                     {h.hawb_no}
                   </option>

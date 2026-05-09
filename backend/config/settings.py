@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "apps.foundation",
     "apps.accounts",
     "apps.air_import",
+    "apps.air_export",
     "apps.opfinance",
 ]
 
