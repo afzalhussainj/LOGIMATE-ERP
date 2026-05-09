@@ -25,6 +25,7 @@ export interface Expense {
   air_export_hawb?: number | null;
   sea_import_hbl?: number | null;
   sea_export_hbl?: number | null;
+  clearance_job_sheet?: number | null;
   shipment_refs?: Record<string, string>;
   narration?: string;
   status: OperationalDocStatus;
@@ -62,6 +63,7 @@ export interface Invoice {
   sea_import_hbl?: number | null;
   sea_export_mbl?: number | null;
   sea_export_hbl?: number | null;
+  clearance_job_sheet?: number | null;
   shipment_refs?: Record<string, string>;
   narration?: string;
   status: OperationalDocStatus;

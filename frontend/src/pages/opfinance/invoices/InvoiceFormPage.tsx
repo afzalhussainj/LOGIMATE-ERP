@@ -8,6 +8,7 @@ import { airExportApi } from '@/api/airExport';
 import { seaExportApi } from '@/api/seaExport';
 import { seaImportApi } from '@/api/seaImport';
 import { airImportApi } from '@/api/airImport';
+import { customClearanceApi } from '@/api/customClearance';
 import { opfinanceApi } from '@/api/opfinance';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -60,6 +61,7 @@ const schema = z.object({
   air_export_hawb: z.union([z.literal(0), z.coerce.number().int().positive()]),
   sea_import_hbl: z.union([z.literal(0), z.coerce.number().int().positive()]),
   sea_export_hbl: z.union([z.literal(0), z.coerce.number().int().positive()]),
+  clearance_job_sheet: z.union([z.literal(0), z.coerce.number().int().positive()]),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -108,6 +110,7 @@ export function InvoiceFormPage() {
       air_export_hawb: 0,
       sea_import_hbl: 0,
       sea_export_hbl: 0,
+      clearance_job_sheet: 0,
     },
   });
 
@@ -141,6 +144,12 @@ export function InvoiceFormPage() {
     enabled: Number(jobId) > 0 && moduleType === 'sea_export',
   });
 
+  const jobSheetsCc = useQuery({
+    queryKey: ['custom-clearance', 'job-sheets', 'job', jobId],
+    queryFn: () => customClearanceApi.listJobSheets({ job: jobId, page_size: 100 }),
+    enabled: Number(jobId) > 0 && moduleType === 'custom_clearance',
+  });
+
   useEffect(() => {
     const j = jobs.find((x) => x.id === Number(jobId));
     if (j) setValue('module_type', j.module_type as JobModuleType);
@@ -153,11 +162,13 @@ export function InvoiceFormPage() {
     const he = searchParams.get('air_export_hawb');
     const hs = searchParams.get('sea_import_hbl');
     const hx = searchParams.get('sea_export_hbl');
+    const cc = searchParams.get('clearance_job_sheet');
     if (j) setValue('job', Number(j), { shouldValidate: true });
     if (h) setValue('air_import_hawb', Number(h), { shouldValidate: true });
     if (he) setValue('air_export_hawb', Number(he), { shouldValidate: true });
     if (hs) setValue('sea_import_hbl', Number(hs), { shouldValidate: true });
     if (hx) setValue('sea_export_hbl', Number(hx), { shouldValidate: true });
+    if (cc) setValue('clearance_job_sheet', Number(cc), { shouldValidate: true });
   }, [searchParams, setValue, editId]);
 
   useEffect(() => {
@@ -185,6 +196,7 @@ export function InvoiceFormPage() {
       air_export_hawb: row.air_export_hawb ?? 0,
       sea_import_hbl: row.sea_import_hbl ?? 0,
       sea_export_hbl: row.sea_export_hbl ?? 0,
+      clearance_job_sheet: row.clearance_job_sheet ?? 0,
     });
   }, [existing.data, reset]);
 
@@ -208,6 +220,8 @@ export function InvoiceFormPage() {
         air_export_hawb: data.module_type === 'air_export' && data.air_export_hawb > 0 ? data.air_export_hawb : null,
         sea_import_hbl: data.module_type === 'sea_import' && data.sea_import_hbl > 0 ? data.sea_import_hbl : null,
         sea_export_hbl: data.module_type === 'sea_export' && data.sea_export_hbl > 0 ? data.sea_export_hbl : null,
+        clearance_job_sheet:
+          data.module_type === 'custom_clearance' && data.clearance_job_sheet > 0 ? data.clearance_job_sheet : null,
         lines: data.lines.map((ln) => ({
           revenue_account: ln.revenue_account,
           description: ln.description?.trim() || '',
@@ -340,6 +354,26 @@ export function InvoiceFormPage() {
                   </option>
                 ))}
               </select>
+            </div>
+          )}
+
+          {moduleType === 'custom_clearance' && Number(jobId) > 0 && (
+            <div className="md:col-span-2">
+              <label className="block text-sm mb-1">Clearance job sheet (optional)</label>
+              <select
+                className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900"
+                {...register('clearance_job_sheet', { valueAsNumber: true })}
+              >
+                <option value={0}>None</option>
+                {(jobSheetsCc.data?.results ?? []).map((sh) => (
+                  <option key={sh.id} value={sh.id}>
+                    {sh.job_no} — sheet {sh.id}
+                  </option>
+                ))}
+              </select>
+              <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
+                Tie revenue to a clearance job sheet for profitability filtering.
+              </p>
             </div>
           )}
 

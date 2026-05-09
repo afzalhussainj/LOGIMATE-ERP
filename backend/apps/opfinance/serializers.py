@@ -9,6 +9,7 @@ from rest_framework import serializers
 from apps.accounts.models import Account
 from apps.air_export.models import AirExportHAWB, AirExportMAWB
 from apps.air_import.models import AirImportHAWB
+from apps.custom_clearance.models import ClearanceJobSheet
 from apps.foundation.models import Branch, Currency, Job, JobModuleType, Party
 from apps.opfinance.models import (
     CreditNote,
@@ -58,6 +59,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "air_export_hawb",
             "sea_import_hbl",
             "sea_export_hbl",
+            "clearance_job_sheet",
             "narration",
             "status",
             "status_display",
@@ -95,6 +97,8 @@ class ExpenseSerializer(serializers.ModelSerializer):
             self.fields["sea_import_hbl"].queryset = SeaImportHBL.objects.filter(tenant=tenant)
         if "sea_export_hbl" in self.fields:
             self.fields["sea_export_hbl"].queryset = SeaExportHBLModel.objects.filter(tenant=tenant)
+        if "clearance_job_sheet" in self.fields:
+            self.fields["clearance_job_sheet"].queryset = ClearanceJobSheet.objects.filter(tenant=tenant)
 
     def validate_exchange_rate(self, value):
         if value is None or value <= 0:
@@ -110,9 +114,10 @@ class ExpenseSerializer(serializers.ModelSerializer):
         ae_hawb = attrs.get("air_export_hawb") or getattr(self.instance, "air_export_hawb", None)
         si_hbl = attrs.get("sea_import_hbl") or getattr(self.instance, "sea_import_hbl", None)
         sx_hbl = attrs.get("sea_export_hbl") or getattr(self.instance, "sea_export_hbl", None)
-        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl, sx_hbl) if x) > 1:
+        cjs = attrs.get("clearance_job_sheet") or getattr(self.instance, "clearance_job_sheet", None)
+        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl, sx_hbl, cjs) if x) > 1:
             raise serializers.ValidationError(
-                "Choose only one shipment reference (air import/export HAWB or sea import/export HBL)."
+                "Choose only one shipment reference (air HAWB, sea HBL, or clearance job sheet)."
             )
         hawb = ai_hawb or ae_hawb
         if hawb and job and hawb.job_id != job.pk:
@@ -121,6 +126,8 @@ class ExpenseSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"job": "Must match the selected Sea Import HBL job."})
         if sx_hbl and job and sx_hbl.job_id != job.pk:
             raise serializers.ValidationError({"job": "Must match the selected Sea Export HBL job."})
+        if cjs and job and cjs.job_id != job.pk:
+            raise serializers.ValidationError({"job": "Must match the clearance job sheet job."})
         ref = attrs.get("vendor_invoice_ref")
         if ref is None and self.instance:
             ref = self.instance.vendor_invoice_ref
@@ -186,12 +193,19 @@ class ExpenseSerializer(serializers.ModelSerializer):
         ae = validated_data.get("air_export_hawb")
         si = validated_data.get("sea_import_hbl")
         sx = validated_data.get("sea_export_hbl")
-        if ai is None and ae is None and si is None and sx is None and self.instance:
+        cjs = validated_data.get("clearance_job_sheet")
+        if ai is None and ae is None and si is None and sx is None and cjs is None and self.instance:
             ai = getattr(self.instance, "air_import_hawb", None)
             ae = getattr(self.instance, "air_export_hawb", None)
             si = getattr(self.instance, "sea_import_hbl", None)
             sx = getattr(self.instance, "sea_export_hbl", None)
+            cjs = getattr(self.instance, "clearance_job_sheet", None)
         refs = dict(validated_data.get("shipment_refs") or {})
+        if cjs is not None:
+            refs.setdefault("job_no", cjs.job.job_no)
+            refs.setdefault("clearance_job_sheet_id", str(cjs.pk))
+            validated_data["shipment_refs"] = refs
+            return validated_data
         air = ai or ae
         if air is not None:
             refs.setdefault("hawb", air.hawb_no)
@@ -247,6 +261,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "sea_import_hbl",
             "sea_export_mbl",
             "sea_export_hbl",
+            "clearance_job_sheet",
             "narration",
             "status",
             "status_display",
@@ -289,6 +304,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
             self.fields["sea_export_mbl"].queryset = SeaExportMBL.objects.filter(tenant=tenant)
         if "sea_export_hbl" in self.fields:
             self.fields["sea_export_hbl"].queryset = SeaExportHBLModel.objects.filter(tenant=tenant)
+        if "clearance_job_sheet" in self.fields:
+            self.fields["clearance_job_sheet"].queryset = ClearanceJobSheet.objects.filter(tenant=tenant)
 
     def validate_exchange_rate(self, value):
         if value is None or value <= 0:
@@ -304,9 +321,10 @@ class InvoiceSerializer(serializers.ModelSerializer):
         ae_hawb = attrs.get("air_export_hawb") or getattr(self.instance, "air_export_hawb", None)
         si_hbl = attrs.get("sea_import_hbl") or getattr(self.instance, "sea_import_hbl", None)
         sx_hbl = attrs.get("sea_export_hbl") or getattr(self.instance, "sea_export_hbl", None)
-        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl, sx_hbl) if x) > 1:
+        cjs = attrs.get("clearance_job_sheet") or getattr(self.instance, "clearance_job_sheet", None)
+        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl, sx_hbl, cjs) if x) > 1:
             raise serializers.ValidationError(
-                "Choose only one shipment reference (air import/export HAWB or sea import/export HBL)."
+                "Choose only one shipment reference (air HAWB, sea HBL, or clearance job sheet)."
             )
         hawb = ai_hawb or ae_hawb
         if hawb and job and hawb.job_id != job.pk:
@@ -315,6 +333,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"job": "Must match the selected Sea Import HBL job."})
         if sx_hbl and job and sx_hbl.job_id != job.pk:
             raise serializers.ValidationError({"job": "Must match the selected Sea Export HBL job."})
+        if cjs and job and cjs.job_id != job.pk:
+            raise serializers.ValidationError({"job": "Must match the clearance job sheet job."})
         return attrs
 
     def create(self, validated_data):
@@ -357,12 +377,19 @@ class InvoiceSerializer(serializers.ModelSerializer):
         ae = validated_data.get("air_export_hawb")
         si = validated_data.get("sea_import_hbl")
         sx = validated_data.get("sea_export_hbl")
-        if ai is None and ae is None and si is None and sx is None and self.instance:
+        cjs = validated_data.get("clearance_job_sheet")
+        if ai is None and ae is None and si is None and sx is None and cjs is None and self.instance:
             ai = getattr(self.instance, "air_import_hawb", None)
             ae = getattr(self.instance, "air_export_hawb", None)
             si = getattr(self.instance, "sea_import_hbl", None)
             sx = getattr(self.instance, "sea_export_hbl", None)
+            cjs = getattr(self.instance, "clearance_job_sheet", None)
         refs = dict(validated_data.get("shipment_refs") or {})
+        if cjs is not None:
+            refs.setdefault("job_no", cjs.job.job_no)
+            refs.setdefault("clearance_job_sheet_id", str(cjs.pk))
+            validated_data["shipment_refs"] = refs
+            return validated_data
         air = ai or ae
         if air is not None:
             refs.setdefault("hawb", air.hawb_no)

@@ -108,6 +108,25 @@ import {
   SeaExportAutomationPage,
   SeaExportNotificationsPage,
 } from '@/pages/modules/sea-export/pages/ProcessPages';
+import { WarehouseLayout } from '@/pages/modules/warehouse/WarehouseLayout';
+import { WarehouseLocationsPage } from '@/pages/modules/warehouse/WarehouseLocationsPage';
+import { WarehouseInwardListPage } from '@/pages/modules/warehouse/WarehouseInwardListPage';
+import { WarehouseInwardNewPage } from '@/pages/modules/warehouse/WarehouseInwardNewPage';
+import { WarehouseInwardDetailPage } from '@/pages/modules/warehouse/WarehouseInwardDetailPage';
+import { WarehouseOutwardListPage } from '@/pages/modules/warehouse/WarehouseOutwardListPage';
+import { WarehouseOutwardNewPage } from '@/pages/modules/warehouse/WarehouseOutwardNewPage';
+import { WarehouseOutwardDetailPage } from '@/pages/modules/warehouse/WarehouseOutwardDetailPage';
+import { WarehouseStockPage } from '@/pages/modules/warehouse/WarehouseStockPage';
+import { WarehouseMovementsPage } from '@/pages/modules/warehouse/WarehouseMovementsPage';
+import { WarehouseDamageLossPage } from '@/pages/modules/warehouse/WarehouseDamageLossPage';
+import { WarehouseTransferPage } from '@/pages/modules/warehouse/WarehouseTransferPage';
+import { WarehouseAdjustmentPage } from '@/pages/modules/warehouse/WarehouseAdjustmentPage';
+import { WarehouseReportsPage } from '@/pages/modules/warehouse/WarehouseReportsPage';
+import { CustomClearanceLayout } from '@/pages/modules/custom-clearance/CustomClearanceLayout';
+import { ClearanceDashboardPage } from '@/pages/modules/custom-clearance/pages/ClearanceDashboardPage';
+import { JobSheetListPage } from '@/pages/modules/custom-clearance/pages/JobSheetListPage';
+import { JobSheetFormPage } from '@/pages/modules/custom-clearance/pages/JobSheetFormPage';
+import { JobSheetDetailPage } from '@/pages/modules/custom-clearance/pages/JobSheetDetailPage';
 import { TenantOwnerOnlyRoute } from '@/routes/TenantOwnerOnlyRoute';
 import { SettingsLayout } from '@/pages/settings/SettingsLayout';
 import { BrandingSettingsPage } from '@/pages/settings/BrandingSettingsPage';
@@ -312,6 +331,37 @@ const router = createBrowserRouter([
           { path: 'process/workflow', element: <SeaExportWorkflowPage /> },
           { path: 'process/automation', element: <SeaExportAutomationPage /> },
           { path: 'process/notifications', element: <SeaExportNotificationsPage /> },
+        ],
+      },
+      {
+        path: 'warehouse',
+        element: <WarehouseLayout />,
+        children: [
+          { index: true, element: <Navigate to="stock" replace /> },
+          { path: 'locations', element: <WarehouseLocationsPage /> },
+          { path: 'inwards', element: <WarehouseInwardListPage /> },
+          { path: 'inwards/new', element: <WarehouseInwardNewPage /> },
+          { path: 'inwards/:id', element: <WarehouseInwardDetailPage /> },
+          { path: 'outwards', element: <WarehouseOutwardListPage /> },
+          { path: 'outwards/new', element: <WarehouseOutwardNewPage /> },
+          { path: 'outwards/:id', element: <WarehouseOutwardDetailPage /> },
+          { path: 'stock', element: <WarehouseStockPage /> },
+          { path: 'movements', element: <WarehouseMovementsPage /> },
+          { path: 'damage-loss', element: <WarehouseDamageLossPage /> },
+          { path: 'transfers', element: <WarehouseTransferPage /> },
+          { path: 'adjustments', element: <WarehouseAdjustmentPage /> },
+          { path: 'reports', element: <WarehouseReportsPage /> },
+        ],
+      },
+      {
+        path: 'custom-clearance',
+        element: <CustomClearanceLayout />,
+        children: [
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: 'dashboard', element: <ClearanceDashboardPage /> },
+          { path: 'operations/job-sheets', element: <JobSheetListPage /> },
+          { path: 'operations/job-sheets/new', element: <JobSheetFormPage /> },
+          { path: 'operations/job-sheets/:id', element: <JobSheetDetailPage /> },
         ],
       },
       {

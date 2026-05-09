@@ -50,7 +50,9 @@ INSTALLED_APPS = [
     "apps.air_export",
     "apps.sea_import",
     "apps.sea_export",
+    "apps.custom_clearance",
     "apps.opfinance",
+    "apps.warehouse",
 ]
 
 MIDDLEWARE = [

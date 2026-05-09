@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { opfinanceApi } from '@/api/opfinance';
 import { Button } from '@/components/ui/Button';
@@ -10,6 +10,8 @@ import { formatApiError } from '@/utils/apiError';
 interface JobProfitabilityCardProps {
   /** When set, prefills the job filter (modules can embed this on job detail later). */
   initialJobId?: number;
+  /** Prefills clearance job sheet PK filter (custom clearance expenses/invoices). */
+  initialClearanceJobSheetId?: number;
   /** When set, prefills HAWB contains (air import). */
   initialHawb?: string;
   /** When set, prefills export HAWB id filter (air export). */
@@ -23,6 +25,7 @@ interface JobProfitabilityCardProps {
 /** Reusable profitability summary; supply filters then Run. */
 export function JobProfitabilityCard({
   initialJobId,
+  initialClearanceJobSheetId,
   initialHawb,
   initialAirExportHawbId,
   initialSeaImportHblId,
@@ -30,6 +33,9 @@ export function JobProfitabilityCard({
 }: JobProfitabilityCardProps) {
   const { isDark } = useTheme();
   const [jobId, setJobId] = useState(initialJobId ? String(initialJobId) : '');
+  const [clearanceSheetId, setClearanceSheetId] = useState(
+    initialClearanceJobSheetId ? String(initialClearanceJobSheetId) : ''
+  );
   const [customerId, setCustomerId] = useState('');
   const [hawb, setHawb] = useState(initialHawb ?? '');
   const [hbl, setHbl] = useState('');
@@ -39,11 +45,33 @@ export function JobProfitabilityCard({
   const [siHbl, setSiHbl] = useState(initialSeaImportHblId ? String(initialSeaImportHblId) : '');
   const [sxHbl, setSxHbl] = useState(initialSeaExportHblId ? String(initialSeaExportHblId) : '');
 
+  useEffect(() => {
+    if (initialJobId) setJobId(String(initialJobId));
+  }, [initialJobId]);
+
+  useEffect(() => {
+    if (initialClearanceJobSheetId) setClearanceSheetId(String(initialClearanceJobSheetId));
+  }, [initialClearanceJobSheetId]);
+
   const q = useQuery({
-    queryKey: ['opfinance', 'profitability', jobId, customerId, hawb, hbl, mawb, mbl, aeHawb, siHbl, sxHbl],
+    queryKey: [
+      'opfinance',
+      'profitability',
+      jobId,
+      clearanceSheetId,
+      customerId,
+      hawb,
+      hbl,
+      mawb,
+      mbl,
+      aeHawb,
+      siHbl,
+      sxHbl,
+    ],
     queryFn: () =>
       opfinanceApi.profitability({
         job: jobId || undefined,
+        clearance_job_sheet: clearanceSheetId || undefined,
         primary_customer: customerId || undefined,
         hawb: hawb || undefined,
         hbl: hbl || undefined,
@@ -62,6 +90,12 @@ export function JobProfitabilityCard({
     <div className={`rounded-xl border p-4 space-y-4 ${isDark ? 'border-gray-800 bg-gray-950/40' : 'border-gray-200 bg-white'}`}>
       <div className="flex flex-wrap gap-3 items-end">
         <Input label="Job id" value={jobId} onChange={(e) => setJobId(e.target.value)} placeholder="optional" />
+        <Input
+          label="Clearance job sheet id"
+          value={clearanceSheetId}
+          onChange={(e) => setClearanceSheetId(e.target.value)}
+          placeholder="optional"
+        />
         <Input
           label="Primary customer id"
           value={customerId}

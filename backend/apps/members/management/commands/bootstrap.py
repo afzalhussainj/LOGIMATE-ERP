@@ -125,6 +125,11 @@ class Command(BaseCommand):
                 "label": "Customs",
                 "description": "Customs clearance management",
             },
+            {
+                "key": "custom_clearance",
+                "label": "Custom Clearance",
+                "description": "Record clearance references and job sheets (tracking — no filing)",
+            },
         ]
 
         modules = []
@@ -267,6 +272,8 @@ class Command(BaseCommand):
             ("sea_import.write", "Create/update Sea Import bookings and shipment documents", modules[2]),
             ("sea_export.read", "View Sea Export (booking, MBL/HBL, containers, load plans)", modules[3]),
             ("sea_export.write", "Create/update Sea Export bookings, BLs, load plans, and documents", modules[3]),
+            ("custom_clearance.read", "View clearance job sheets and recorded GD references", modules[6]),
+            ("custom_clearance.write", "Create/update clearance records (duty, challans, costing)", modules[6]),
             ("foundation.parties.read", "View party master", None),
             ("foundation.parties.write", "Create/update party master", None),
             ("foundation.currencies.read", "View currencies and exchange rates", None),
@@ -296,6 +303,8 @@ class Command(BaseCommand):
             ("opfinance.credit_note.write", "Create/update customer credit notes", None),
             ("opfinance.credit_note.post", "Post/cancel customer credit notes", None),
             ("opfinance.profitability.read", "View job profitability aggregates", None),
+            ("warehouse.read", "View warehouse locations, stock, movements, and reports", modules[4]),
+            ("warehouse.write", "Create/update warehouse inward/outward, transfers, adjustments", modules[4]),
         ]
 
         permissions = []

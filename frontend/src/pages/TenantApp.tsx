@@ -1,6 +1,20 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Anchor, Landmark, Briefcase, LayoutDashboard, LogOut, Menu, Plane, Send, Settings, Ship, Wallet } from 'lucide-react';
+import {
+  Anchor,
+  Briefcase,
+  ClipboardList,
+  Landmark,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Plane,
+  Send,
+  Settings,
+  Ship,
+  Warehouse,
+  Wallet,
+} from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { authApi } from '@/api/auth';
@@ -50,6 +64,22 @@ const TENANT_MODULES: Module[] = [
     route: '/app/sea-export/dashboard',
     activePath: '/app/sea-export',
     description: 'Export bookings, BL stack, load plans, and consolidated invoicing',
+  },
+  {
+    id: 'warehouse',
+    label: 'Warehouse',
+    icon: Warehouse,
+    route: '/app/warehouse/stock',
+    activePath: '/app/warehouse',
+    description: 'Inbound/outbound inventory by job, locations, transfers, and adjustments',
+  },
+  {
+    id: 'custom-clearance',
+    label: 'Custom Clearance',
+    icon: ClipboardList,
+    route: '/app/custom-clearance/dashboard',
+    activePath: '/app/custom-clearance',
+    description: 'Record clearance references, GDs, challans, and costing (no customs filing)',
   },
   {
     id: 'foundation',
