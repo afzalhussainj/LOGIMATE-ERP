@@ -7,7 +7,13 @@ import { LoginPage } from '@/pages/LoginPage';
 import { OwnerDashboard } from '@/pages/OwnerDashboard';
 import { TenantApp } from '@/pages/TenantApp';
 import { AirImportLayout } from '@/pages/modules/air-import/AirImportLayout';
-import { ImportsPage, ShipmentsPage, CustomsPage } from '@/pages/modules/air-import/pages/TransactionPages';
+import { AirImportDashboardPage } from '@/pages/modules/air-import/pages/AirImportDashboardPage';
+import { MawbListPage } from '@/pages/modules/air-import/pages/MawbListPage';
+import { MawbFormPage } from '@/pages/modules/air-import/pages/MawbFormPage';
+import { MawbDetailPage } from '@/pages/modules/air-import/pages/MawbDetailPage';
+import { HawbListPage } from '@/pages/modules/air-import/pages/HawbListPage';
+import { HawbFormPage } from '@/pages/modules/air-import/pages/HawbFormPage';
+import { HawbDetailPage } from '@/pages/modules/air-import/pages/HawbDetailPage';
 import { ShipmentAnalyticsPage, CostAnalysisPage, PerformanceMetricsPage } from '@/pages/modules/air-import/pages/ReportPages';
 import { SystemConfigPage, AuditLogsPage, DataSyncPage } from '@/pages/modules/air-import/pages/MaintenancePages';
 import { WorkflowPage, AutomationPage, NotificationsPage } from '@/pages/modules/air-import/pages/ProcessPages';
@@ -94,10 +100,16 @@ const router = createBrowserRouter([
         path: 'air-import',
         element: <AirImportLayout />,
         children: [
-          // Transactions Tab
-          { path: 'transactions/imports', element: <ImportsPage /> },
-          { path: 'transactions/shipments', element: <ShipmentsPage /> },
-          { path: 'transactions/customs', element: <CustomsPage /> },
+          { index: true, element: <Navigate to="dashboard" replace /> },
+          { path: 'dashboard', element: <AirImportDashboardPage /> },
+          { path: 'operations/mawbs', element: <MawbListPage /> },
+          { path: 'operations/mawbs/new', element: <MawbFormPage /> },
+          { path: 'operations/mawbs/:id', element: <MawbDetailPage /> },
+          { path: 'operations/mawbs/:id/edit', element: <MawbFormPage /> },
+          { path: 'operations/hawbs', element: <HawbListPage /> },
+          { path: 'operations/hawbs/new', element: <HawbFormPage /> },
+          { path: 'operations/hawbs/:id', element: <HawbDetailPage /> },
+          { path: 'operations/hawbs/:id/edit', element: <HawbFormPage /> },
           // Reports Tab
           { path: 'reports/shipment-analytics', element: <ShipmentAnalyticsPage /> },
           { path: 'reports/cost-analysis', element: <CostAnalysisPage /> },

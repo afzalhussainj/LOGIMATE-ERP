@@ -89,6 +89,13 @@ class Expense(TimestampedModel):
         help_text="Credit side (e.g. accounts payable control)",
     )
     shipment_refs = models.JSONField(default=dict, blank=True)
+    air_import_hawb = models.ForeignKey(
+        "air_import.AirImportHAWB",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="expenses",
+    )
     narration = models.TextField(blank=True)
     status = models.CharField(
         max_length=16,
@@ -141,6 +148,11 @@ class Expense(TimestampedModel):
             raise ValidationError({"payable_account": "Account must belong to tenant."})
         if self.branch_id and self.branch.tenant_id != self.tenant_id:
             raise ValidationError({"branch": "Branch must belong to tenant."})
+        if self.air_import_hawb_id:
+            if self.air_import_hawb.tenant_id != self.tenant_id:
+                raise ValidationError({"air_import_hawb": "HAWB must belong to tenant."})
+            if self.air_import_hawb.job_id != self.job_id:
+                raise ValidationError({"job": "Must match the Air Import HAWB job."})
 
     def save(self, *args, **kwargs) -> None:
         self.full_clean()
@@ -217,6 +229,13 @@ class Invoice(TimestampedModel):
         help_text="Debit side (e.g. accounts receivable control)",
     )
     shipment_refs = models.JSONField(default=dict, blank=True)
+    air_import_hawb = models.ForeignKey(
+        "air_import.AirImportHAWB",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invoices",
+    )
     narration = models.TextField(blank=True)
     status = models.CharField(
         max_length=16,
@@ -279,6 +298,11 @@ class Invoice(TimestampedModel):
                 raise ValidationError({"parent_invoice": "Parent invoice belongs to another tenant."})
             if self.parent_invoice.job_id != self.job_id:
                 raise ValidationError({"parent_invoice": "Master invoice must be for the same job."})
+        if self.air_import_hawb_id:
+            if self.air_import_hawb.tenant_id != self.tenant_id:
+                raise ValidationError({"air_import_hawb": "HAWB must belong to tenant."})
+            if self.air_import_hawb.job_id != self.job_id:
+                raise ValidationError({"job": "Must match the Air Import HAWB job."})
 
     def save(self, *args, **kwargs) -> None:
         self.full_clean()

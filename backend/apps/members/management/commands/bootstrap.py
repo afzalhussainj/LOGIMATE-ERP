@@ -259,9 +259,8 @@ class Command(BaseCommand):
 
         # Create sample permissions
         permissions_data = [
-            ("air_import.transactions.read", "View air import transactions", modules[0]),
-            ("air_import.transactions.write", "Create/Edit air import transactions", modules[0]),
-            ("air_import.transactions.delete", "Delete air import transactions", modules[0]),
+            ("air_import.read", "View Air Import (MAWB, HAWB, manifest, delivery orders, amendments)", modules[0]),
+            ("air_import.write", "Create/update Air Import MAWB/HAWB and operational documents", modules[0]),
             ("air_export.transactions.read", "View air export transactions", modules[1]),
             ("air_export.transactions.write", "Create/Edit air export transactions", modules[1]),
             ("foundation.parties.read", "View party master", None),

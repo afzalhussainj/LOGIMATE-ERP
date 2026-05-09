@@ -6,6 +6,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from apps.accounts.models import Account
+from apps.air_import.models import AirImportHAWB
 from apps.foundation.models import Branch, Currency, Job, Party
 from apps.opfinance.models import (
     CreditNote,
@@ -48,6 +49,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "exchange_rate",
             "payable_account",
             "shipment_refs",
+            "air_import_hawb",
             "narration",
             "status",
             "status_display",
@@ -77,6 +79,8 @@ class ExpenseSerializer(serializers.ModelSerializer):
         self.fields["vendor_party"].queryset = Party.objects.filter(tenant=tenant)
         self.fields["currency"].queryset = Currency.objects.filter(tenant=tenant)
         self.fields["payable_account"].queryset = Account.objects.filter(tenant=tenant)
+        if "air_import_hawb" in self.fields:
+            self.fields["air_import_hawb"].queryset = AirImportHAWB.objects.filter(tenant=tenant)
 
     def validate_exchange_rate(self, value):
         if value is None or value <= 0:
@@ -88,12 +92,16 @@ class ExpenseSerializer(serializers.ModelSerializer):
         mt = attrs.get("module_type") or getattr(self.instance, "module_type", None)
         if job and mt and job.module_type != mt:
             raise serializers.ValidationError({"module_type": "Must match the job module type."})
+        hawb = attrs.get("air_import_hawb") or getattr(self.instance, "air_import_hawb", None)
+        if hawb and job and hawb.job_id != job.pk:
+            raise serializers.ValidationError({"job": "Must match the selected Air Import HAWB job."})
         return attrs
 
     def create(self, validated_data):
         lines_data = validated_data.pop("lines")
         user = self.context["request"].user
         validated_data["tenant"] = user.tenant
+        validated_data = self._merge_hawb_shipment_refs(validated_data)
         validated_data["expense_no"] = generate_document_no(
             tenant=user.tenant,
             kind=OperationalSequenceKind.EXPENSE,
@@ -114,6 +122,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
         lines_data = validated_data.pop("lines", None)
         user = self.context["request"].user
         validated_data["updated_by"] = user
+        validated_data = self._merge_hawb_shipment_refs(validated_data)
         with transaction.atomic():
             instance = super().update(instance, validated_data)
             if lines_data is not None:
@@ -122,6 +131,18 @@ class ExpenseSerializer(serializers.ModelSerializer):
                     row = dict(row)
                     ExpenseLine.objects.create(expense=instance, line_no=row.pop("line_no", i), **row)
         return instance
+
+    def _merge_hawb_shipment_refs(self, validated_data):
+        hawb = validated_data.get("air_import_hawb")
+        if hawb is None and self.instance:
+            hawb = getattr(self.instance, "air_import_hawb", None)
+        if hawb is None:
+            return validated_data
+        refs = dict(validated_data.get("shipment_refs") or {})
+        refs.setdefault("hawb", hawb.hawb_no)
+        refs.setdefault("mawb", hawb.mawb.mawb_no)
+        validated_data["shipment_refs"] = refs
+        return validated_data
 
 
 class InvoiceLineSerializer(serializers.ModelSerializer):
@@ -152,6 +173,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "exchange_rate",
             "receivable_account",
             "shipment_refs",
+            "air_import_hawb",
             "narration",
             "status",
             "status_display",
@@ -182,6 +204,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
         self.fields["currency"].queryset = Currency.objects.filter(tenant=tenant)
         self.fields["receivable_account"].queryset = Account.objects.filter(tenant=tenant)
         self.fields["parent_invoice"].queryset = Invoice.objects.filter(tenant=tenant)
+        if "air_import_hawb" in self.fields:
+            self.fields["air_import_hawb"].queryset = AirImportHAWB.objects.filter(tenant=tenant)
 
     def validate_exchange_rate(self, value):
         if value is None or value <= 0:
@@ -193,12 +217,16 @@ class InvoiceSerializer(serializers.ModelSerializer):
         mt = attrs.get("module_type") or getattr(self.instance, "module_type", None)
         if job and mt and job.module_type != mt:
             raise serializers.ValidationError({"module_type": "Must match the job module type."})
+        hawb = attrs.get("air_import_hawb") or getattr(self.instance, "air_import_hawb", None)
+        if hawb and job and hawb.job_id != job.pk:
+            raise serializers.ValidationError({"job": "Must match the selected Air Import HAWB job."})
         return attrs
 
     def create(self, validated_data):
         lines_data = validated_data.pop("lines")
         user = self.context["request"].user
         validated_data["tenant"] = user.tenant
+        validated_data = self._merge_hawb_shipment_refs(validated_data)
         validated_data["invoice_no"] = generate_document_no(
             tenant=user.tenant,
             kind=OperationalSequenceKind.INVOICE,
@@ -219,6 +247,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
         lines_data = validated_data.pop("lines", None)
         user = self.context["request"].user
         validated_data["updated_by"] = user
+        validated_data = self._merge_hawb_shipment_refs(validated_data)
         with transaction.atomic():
             instance = super().update(instance, validated_data)
             if lines_data is not None:
@@ -227,6 +256,18 @@ class InvoiceSerializer(serializers.ModelSerializer):
                     row = dict(row)
                     InvoiceLine.objects.create(invoice=instance, line_no=row.pop("line_no", i), **row)
         return instance
+
+    def _merge_hawb_shipment_refs(self, validated_data):
+        hawb = validated_data.get("air_import_hawb")
+        if hawb is None and self.instance:
+            hawb = getattr(self.instance, "air_import_hawb", None)
+        if hawb is None:
+            return validated_data
+        refs = dict(validated_data.get("shipment_refs") or {})
+        refs.setdefault("hawb", hawb.hawb_no)
+        refs.setdefault("mawb", hawb.mawb.mawb_no)
+        validated_data["shipment_refs"] = refs
+        return validated_data
 
 
 class DebitNoteLineSerializer(serializers.ModelSerializer):

@@ -30,6 +30,7 @@ urlpatterns = [
     path('settings/<str:pk>/', TenantSettingsViewSet.as_view({'get': 'retrieve', 'patch': 'partial_update'}), name='tenant-settings-detail'),
     path('foundation/', include('apps.foundation.urls')),
     path('accounts/', include('apps.accounts.urls')),
+    path('air-import/', include('apps.air_import.urls')),
     path('opfinance/', include('apps.opfinance.urls')),
     path('', include(router.urls)),
 ]

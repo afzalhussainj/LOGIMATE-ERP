@@ -10,14 +10,16 @@ import { formatApiError } from '@/utils/apiError';
 interface JobProfitabilityCardProps {
   /** When set, prefills the job filter (modules can embed this on job detail later). */
   initialJobId?: number;
+  /** When set, prefills HAWB contains (air import). */
+  initialHawb?: string;
 }
 
 /** Reusable profitability summary; supply filters then Run. */
-export function JobProfitabilityCard({ initialJobId }: JobProfitabilityCardProps) {
+export function JobProfitabilityCard({ initialJobId, initialHawb }: JobProfitabilityCardProps) {
   const { isDark } = useTheme();
   const [jobId, setJobId] = useState(initialJobId ? String(initialJobId) : '');
   const [customerId, setCustomerId] = useState('');
-  const [hawb, setHawb] = useState('');
+  const [hawb, setHawb] = useState(initialHawb ?? '');
   const [hbl, setHbl] = useState('');
   const [mawb, setMawb] = useState('');
   const [mbl, setMbl] = useState('');

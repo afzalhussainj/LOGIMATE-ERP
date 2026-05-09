@@ -11,7 +11,10 @@ interface Module {
   id: string;
   label: string;
   icon: React.FC<{ className?: string }>;
+  /** Default navigation target */
   route: string;
+  /** Prefix for sidebar active state when route is deeper than module root */
+  activePath?: string;
   description: string;
 }
 
@@ -20,7 +23,8 @@ const TENANT_MODULES: Module[] = [
     id: 'air-import',
     label: 'Air Import',
     icon: Plane,
-    route: '/app/air-import',
+    route: '/app/air-import/dashboard',
+    activePath: '/app/air-import',
     description: 'Manage air import shipments and documentation',
   },
   {
@@ -123,7 +127,7 @@ export function TenantApp() {
               {sidebarOpen && 'Modules'}
             </div>
             {TENANT_MODULES.map((module) => {
-              const isActive = isModuleActive(module.route);
+              const isActive = isModuleActive(module.activePath ?? module.route);
               return (
                 <Link
                   key={module.id}

@@ -21,6 +21,7 @@ export interface Expense {
   currency: number;
   exchange_rate: string;
   payable_account: number;
+  air_import_hawb?: number | null;
   shipment_refs?: Record<string, string>;
   narration?: string;
   status: OperationalDocStatus;
@@ -52,6 +53,7 @@ export interface Invoice {
   currency: number;
   exchange_rate: string;
   receivable_account: number;
+  air_import_hawb?: number | null;
   shipment_refs?: Record<string, string>;
   narration?: string;
   status: OperationalDocStatus;

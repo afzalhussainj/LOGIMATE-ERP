@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { airImportApi } from '@/api/airImport';
 import { opfinanceApi } from '@/api/opfinance';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -50,6 +51,7 @@ const schema = z.object({
     mbl: z.string(),
   }),
   lines: z.array(lineSchema).min(1, 'Add at least one line'),
+  air_import_hawb: z.union([z.literal(0), z.coerce.number().int().positive()]),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -59,6 +61,7 @@ export function ExpenseFormPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const params = useParams();
+  const [searchParams] = useSearchParams();
   const editId = params.id ? Number(params.id) : null;
 
   const lookups = useOperationalLookups();
@@ -91,18 +94,34 @@ export function ExpenseFormPage() {
       narration: '',
       refs: emptyShipmentRefs(),
       lines: [{ expense_account: 0, description: '', amount: '' }],
+      air_import_hawb: 0,
     },
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'lines' });
 
   const jobId = watch('job');
+  const moduleType = watch('module_type');
   const jobs = lookups.jobs;
+
+  const hawbsForJob = useQuery({
+    queryKey: ['air-import', 'hawbs', 'job', jobId],
+    queryFn: () => airImportApi.listHawbs({ job: jobId, page_size: 100 }),
+    enabled: Number(jobId) > 0 && moduleType === 'air_import',
+  });
 
   useEffect(() => {
     const j = jobs.find((x) => x.id === Number(jobId));
     if (j) setValue('module_type', j.module_type as JobModuleType);
   }, [jobId, jobs, setValue]);
+
+  useEffect(() => {
+    if (editId != null) return;
+    const j = searchParams.get('job');
+    const h = searchParams.get('air_import_hawb');
+    if (j) setValue('job', Number(j), { shouldValidate: true });
+    if (h) setValue('air_import_hawb', Number(h), { shouldValidate: true });
+  }, [searchParams, setValue, editId]);
 
   useEffect(() => {
     const row = existing.data;
@@ -123,6 +142,7 @@ export function ExpenseFormPage() {
         description: ln.description ?? '',
         amount: ln.amount,
       })),
+      air_import_hawb: row.air_import_hawb ?? 0,
     });
   }, [existing.data, reset]);
 
@@ -139,6 +159,7 @@ export function ExpenseFormPage() {
         payable_account: data.payable_account,
         narration: data.narration?.trim() || '',
         shipment_refs: shipmentRefsToPayload(data.refs),
+        air_import_hawb: data.air_import_hawb > 0 ? data.air_import_hawb : null,
         lines: data.lines.map((ln) => ({
           expense_account: ln.expense_account,
           description: ln.description?.trim() || '',
@@ -226,6 +247,26 @@ export function ExpenseFormPage() {
             </select>
             {errors.module_type?.message && <p className="text-red-500 text-xs mt-1">{errors.module_type.message}</p>}
           </div>
+
+          {moduleType === 'air_import' && Number(jobId) > 0 && (
+            <div className="md:col-span-2">
+              <label className="block text-sm mb-1">Air Import HAWB (optional)</label>
+              <select
+                className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900"
+                {...register('air_import_hawb', { valueAsNumber: true })}
+              >
+                <option value={0}>None</option>
+                {(hawbsForJob.data?.results ?? []).map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.hawb_no} — job {h.job_no ?? h.job}
+                  </option>
+                ))}
+              </select>
+              <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
+                Links posted amounts to this house bill for profitability filtering.
+              </p>
+            </div>
+          )}
 
           <div>
             <label className="block text-sm mb-1">Vendor</label>
