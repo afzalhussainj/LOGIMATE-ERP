@@ -110,6 +110,13 @@ class Expense(TimestampedModel):
         blank=True,
         related_name="expenses",
     )
+    sea_export_hbl = models.ForeignKey(
+        "sea_export.SeaExportHBL",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="expenses",
+    )
     narration = models.TextField(blank=True)
     status = models.CharField(
         max_length=16,
@@ -143,6 +150,11 @@ class Expense(TimestampedModel):
         db_table = "opfinance_expenses"
         constraints = [
             models.UniqueConstraint(fields=["tenant", "expense_no"], name="uniq_expense_no_per_tenant"),
+            models.UniqueConstraint(
+                fields=["tenant", "vendor_party", "vendor_invoice_ref"],
+                name="uniq_expense_vendor_invoice_ref_per_vendor",
+                condition=models.Q(vendor_invoice_ref__gt=""),
+            ),
         ]
         indexes = [
             models.Index(fields=["tenant", "job", "status"]),
@@ -177,13 +189,23 @@ class Expense(TimestampedModel):
                 raise ValidationError({"sea_import_hbl": "HBL must belong to tenant."})
             if self.sea_import_hbl.job_id != self.job_id:
                 raise ValidationError({"job": "Must match the Sea Import HBL job."})
+        if self.sea_export_hbl_id:
+            if self.sea_export_hbl.tenant_id != self.tenant_id:
+                raise ValidationError({"sea_export_hbl": "HBL must belong to tenant."})
+            if self.sea_export_hbl.job_id != self.job_id:
+                raise ValidationError({"job": "Must match the Sea Export HBL job."})
         hawb_refs = (
             bool(self.air_import_hawb_id),
             bool(self.air_export_hawb_id),
             bool(self.sea_import_hbl_id),
+            bool(self.sea_export_hbl_id),
         )
         if sum(hawb_refs) > 1:
-            raise ValidationError("Link expense to only one shipment reference (import/export air HAWB or sea HBL).")
+            raise ValidationError(
+                "Link expense to only one shipment reference (import/export air HAWB or sea import/export HBL)."
+            )
+        if self.module_type == JobModuleType.SEA_EXPORT and not (self.vendor_invoice_ref or "").strip():
+            raise ValidationError({"vendor_invoice_ref": "Vendor invoice reference is required for Sea Export expenses."})
 
     def save(self, *args, **kwargs) -> None:
         self.full_clean()
@@ -288,6 +310,20 @@ class Invoice(TimestampedModel):
         blank=True,
         related_name="invoices",
     )
+    sea_export_mbl = models.ForeignKey(
+        "sea_export.SeaExportMBL",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invoices",
+    )
+    sea_export_hbl = models.ForeignKey(
+        "sea_export.SeaExportHBL",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invoices",
+    )
     narration = models.TextField(blank=True)
     status = models.CharField(
         max_length=16,
@@ -354,9 +390,14 @@ class Invoice(TimestampedModel):
                     and self.air_export_mawb_id
                     and self.parent_invoice.air_export_mawb_id == self.air_export_mawb_id
                 )
-                if not same_export_mawb:
+                same_sea_export_mbl = (
+                    self.parent_invoice.sea_export_mbl_id
+                    and self.sea_export_mbl_id
+                    and self.parent_invoice.sea_export_mbl_id == self.sea_export_mbl_id
+                )
+                if not (same_export_mawb or same_sea_export_mbl):
                     raise ValidationError(
-                        {"parent_invoice": "Master invoice must be for the same job or same export MAWB."}
+                        {"parent_invoice": "Master invoice must be for the same job or same export MAWB/MBL."}
                     )
         if self.air_import_hawb_id:
             if self.air_import_hawb.tenant_id != self.tenant_id:
@@ -375,13 +416,29 @@ class Invoice(TimestampedModel):
                 raise ValidationError({"sea_import_hbl": "HBL must belong to tenant."})
             if self.sea_import_hbl.job_id != self.job_id:
                 raise ValidationError({"job": "Must match the Sea Import HBL job."})
+        if self.sea_export_hbl_id:
+            if self.sea_export_hbl.tenant_id != self.tenant_id:
+                raise ValidationError({"sea_export_hbl": "HBL must belong to tenant."})
+            if self.sea_export_hbl.job_id != self.job_id:
+                raise ValidationError({"job": "Must match the Sea Export HBL job."})
+        if self.sea_export_mbl_id:
+            if self.sea_export_mbl.tenant_id != self.tenant_id:
+                raise ValidationError({"sea_export_mbl": "MBL must belong to tenant."})
+            if self.consolidation_role == InvoiceConsolidationRole.CONSOLIDATED_CHILD:
+                if self.sea_export_hbl_id and self.sea_export_hbl.mbl_id != self.sea_export_mbl_id:
+                    raise ValidationError({"sea_export_mbl": "Must match the HBL's master BL."})
+            elif self.job_id != self.sea_export_mbl.job_id:
+                raise ValidationError({"job": "Must match the Sea Export MBL job."})
         hawb_refs = (
             bool(self.air_import_hawb_id),
             bool(self.air_export_hawb_id),
             bool(self.sea_import_hbl_id),
+            bool(self.sea_export_hbl_id),
         )
         if sum(hawb_refs) > 1:
-            raise ValidationError("Link invoice to only one shipment reference (import/export air HAWB or sea HBL).")
+            raise ValidationError(
+                "Link invoice to only one shipment reference (import/export air HAWB or sea import/export HBL)."
+            )
 
     def save(self, *args, **kwargs) -> None:
         self.full_clean()

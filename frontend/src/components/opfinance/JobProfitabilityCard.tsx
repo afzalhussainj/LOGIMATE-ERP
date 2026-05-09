@@ -16,6 +16,8 @@ interface JobProfitabilityCardProps {
   initialAirExportHawbId?: number;
   /** When set, prefills Sea Import HBL id filter. */
   initialSeaImportHblId?: number;
+  /** When set, prefills Sea Export HBL id filter. */
+  initialSeaExportHblId?: number;
 }
 
 /** Reusable profitability summary; supply filters then Run. */
@@ -24,6 +26,7 @@ export function JobProfitabilityCard({
   initialHawb,
   initialAirExportHawbId,
   initialSeaImportHblId,
+  initialSeaExportHblId,
 }: JobProfitabilityCardProps) {
   const { isDark } = useTheme();
   const [jobId, setJobId] = useState(initialJobId ? String(initialJobId) : '');
@@ -34,9 +37,10 @@ export function JobProfitabilityCard({
   const [mbl, setMbl] = useState('');
   const [aeHawb, setAeHawb] = useState(initialAirExportHawbId ? String(initialAirExportHawbId) : '');
   const [siHbl, setSiHbl] = useState(initialSeaImportHblId ? String(initialSeaImportHblId) : '');
+  const [sxHbl, setSxHbl] = useState(initialSeaExportHblId ? String(initialSeaExportHblId) : '');
 
   const q = useQuery({
-    queryKey: ['opfinance', 'profitability', jobId, customerId, hawb, hbl, mawb, mbl, aeHawb, siHbl],
+    queryKey: ['opfinance', 'profitability', jobId, customerId, hawb, hbl, mawb, mbl, aeHawb, siHbl, sxHbl],
     queryFn: () =>
       opfinanceApi.profitability({
         job: jobId || undefined,
@@ -47,6 +51,7 @@ export function JobProfitabilityCard({
         mbl: mbl || undefined,
         air_export_hawb: aeHawb || undefined,
         sea_import_hbl: siHbl || undefined,
+        sea_export_hbl: sxHbl || undefined,
       }),
     enabled: false,
   });
@@ -77,6 +82,12 @@ export function JobProfitabilityCard({
           label="Sea import HBL id"
           value={siHbl}
           onChange={(e) => setSiHbl(e.target.value)}
+          placeholder="optional PK"
+        />
+        <Input
+          label="Sea export HBL id"
+          value={sxHbl}
+          onChange={(e) => setSxHbl(e.target.value)}
           placeholder="optional PK"
         />
         <Button type="button" onClick={() => void q.refetch()}>

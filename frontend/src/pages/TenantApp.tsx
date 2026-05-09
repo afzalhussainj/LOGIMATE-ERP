@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Anchor, Landmark, Briefcase, LayoutDashboard, LogOut, Menu, Plane, Send, Settings, Wallet } from 'lucide-react';
+import { Anchor, Landmark, Briefcase, LayoutDashboard, LogOut, Menu, Plane, Send, Settings, Ship, Wallet } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { authApi } from '@/api/auth';
@@ -42,6 +42,14 @@ const TENANT_MODULES: Module[] = [
     route: '/app/sea-import/dashboard',
     activePath: '/app/sea-import',
     description: 'Ocean import bookings, MBL/HBL, containers, and demurrage',
+  },
+  {
+    id: 'sea-export',
+    label: 'Sea Export',
+    icon: Ship,
+    route: '/app/sea-export/dashboard',
+    activePath: '/app/sea-export',
+    description: 'Export bookings, BL stack, load plans, and consolidated invoicing',
   },
   {
     id: 'foundation',

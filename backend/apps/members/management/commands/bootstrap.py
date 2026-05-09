@@ -265,6 +265,8 @@ class Command(BaseCommand):
             ("air_export.write", "Create/update Air Export MAWB/HAWB and operational documents", modules[1]),
             ("sea_import.read", "View Sea Import (booking, MBL/HBL, containers, delivery orders)", modules[2]),
             ("sea_import.write", "Create/update Sea Import bookings and shipment documents", modules[2]),
+            ("sea_export.read", "View Sea Export (booking, MBL/HBL, containers, load plans)", modules[3]),
+            ("sea_export.write", "Create/update Sea Export bookings, BLs, load plans, and documents", modules[3]),
             ("foundation.parties.read", "View party master", None),
             ("foundation.parties.write", "Create/update party master", None),
             ("foundation.currencies.read", "View currencies and exchange rates", None),

@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.air_import",
     "apps.air_export",
     "apps.sea_import",
+    "apps.sea_export",
     "apps.opfinance",
 ]
 

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from django.db import transaction
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
 from apps.accounts.models import Account
 from apps.air_export.models import AirExportHAWB, AirExportMAWB
 from apps.air_import.models import AirImportHAWB
-from apps.foundation.models import Branch, Currency, Job, Party
+from apps.foundation.models import Branch, Currency, Job, JobModuleType, Party
 from apps.opfinance.models import (
     CreditNote,
     CreditNoteLine,
@@ -22,6 +23,8 @@ from apps.opfinance.models import (
     OperationalSequenceKind,
 )
 from apps.opfinance.services.numbers import generate_document_no
+from apps.sea_export.models import SeaExportHBL as SeaExportHBLModel
+from apps.sea_export.models import SeaExportMBL
 from apps.sea_import.models import SeaImportHBL
 
 
@@ -54,6 +57,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "air_import_hawb",
             "air_export_hawb",
             "sea_import_hbl",
+            "sea_export_hbl",
             "narration",
             "status",
             "status_display",
@@ -89,6 +93,8 @@ class ExpenseSerializer(serializers.ModelSerializer):
             self.fields["air_export_hawb"].queryset = AirExportHAWB.objects.filter(tenant=tenant)
         if "sea_import_hbl" in self.fields:
             self.fields["sea_import_hbl"].queryset = SeaImportHBL.objects.filter(tenant=tenant)
+        if "sea_export_hbl" in self.fields:
+            self.fields["sea_export_hbl"].queryset = SeaExportHBLModel.objects.filter(tenant=tenant)
 
     def validate_exchange_rate(self, value):
         if value is None or value <= 0:
@@ -103,15 +109,25 @@ class ExpenseSerializer(serializers.ModelSerializer):
         ai_hawb = attrs.get("air_import_hawb") or getattr(self.instance, "air_import_hawb", None)
         ae_hawb = attrs.get("air_export_hawb") or getattr(self.instance, "air_export_hawb", None)
         si_hbl = attrs.get("sea_import_hbl") or getattr(self.instance, "sea_import_hbl", None)
-        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl) if x) > 1:
+        sx_hbl = attrs.get("sea_export_hbl") or getattr(self.instance, "sea_export_hbl", None)
+        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl, sx_hbl) if x) > 1:
             raise serializers.ValidationError(
-                "Choose only one shipment reference (air import/export HAWB or sea import HBL)."
+                "Choose only one shipment reference (air import/export HAWB or sea import/export HBL)."
             )
         hawb = ai_hawb or ae_hawb
         if hawb and job and hawb.job_id != job.pk:
             raise serializers.ValidationError({"job": "Must match the selected HAWB job."})
         if si_hbl and job and si_hbl.job_id != job.pk:
             raise serializers.ValidationError({"job": "Must match the selected Sea Import HBL job."})
+        if sx_hbl and job and sx_hbl.job_id != job.pk:
+            raise serializers.ValidationError({"job": "Must match the selected Sea Export HBL job."})
+        ref = attrs.get("vendor_invoice_ref")
+        if ref is None and self.instance:
+            ref = self.instance.vendor_invoice_ref
+        if mt == JobModuleType.SEA_EXPORT and not (str(ref or "").strip()):
+            raise serializers.ValidationError(
+                {"vendor_invoice_ref": "Vendor invoice reference is required for Sea Export expenses."}
+            )
         return attrs
 
     def create(self, validated_data):
@@ -127,7 +143,15 @@ class ExpenseSerializer(serializers.ModelSerializer):
         validated_data["created_by"] = user
         validated_data["updated_by"] = user
         with transaction.atomic():
-            expense = Expense.objects.create(**validated_data)
+            try:
+                expense = Expense.objects.create(**validated_data)
+            except DjangoValidationError as exc:
+                detail = getattr(exc, "message_dict", None) or {"detail": exc.messages}
+                raise serializers.ValidationError(detail) from exc
+            except IntegrityError as exc:
+                raise serializers.ValidationError(
+                    {"vendor_invoice_ref": "Duplicate vendor invoice reference for this vendor."}
+                ) from exc
             for i, row in enumerate(lines_data, start=1):
                 row = dict(row)
                 ExpenseLine.objects.create(expense=expense, line_no=row.pop("line_no", i), **row)
@@ -141,7 +165,15 @@ class ExpenseSerializer(serializers.ModelSerializer):
         validated_data["updated_by"] = user
         validated_data = self._merge_hawb_shipment_refs(validated_data)
         with transaction.atomic():
-            instance = super().update(instance, validated_data)
+            try:
+                instance = super().update(instance, validated_data)
+            except DjangoValidationError as exc:
+                detail = getattr(exc, "message_dict", None) or {"detail": exc.messages}
+                raise serializers.ValidationError(detail) from exc
+            except IntegrityError as exc:
+                raise serializers.ValidationError(
+                    {"vendor_invoice_ref": "Duplicate vendor invoice reference for this vendor."}
+                ) from exc
             if lines_data is not None:
                 instance.lines.all().delete()
                 for i, row in enumerate(lines_data, start=1):
@@ -153,10 +185,12 @@ class ExpenseSerializer(serializers.ModelSerializer):
         ai = validated_data.get("air_import_hawb")
         ae = validated_data.get("air_export_hawb")
         si = validated_data.get("sea_import_hbl")
-        if ai is None and ae is None and si is None and self.instance:
+        sx = validated_data.get("sea_export_hbl")
+        if ai is None and ae is None and si is None and sx is None and self.instance:
             ai = getattr(self.instance, "air_import_hawb", None)
             ae = getattr(self.instance, "air_export_hawb", None)
             si = getattr(self.instance, "sea_import_hbl", None)
+            sx = getattr(self.instance, "sea_export_hbl", None)
         refs = dict(validated_data.get("shipment_refs") or {})
         air = ai or ae
         if air is not None:
@@ -168,6 +202,12 @@ class ExpenseSerializer(serializers.ModelSerializer):
             refs.setdefault("hbl", si.hbl_no)
             refs.setdefault("mbl", si.mbl.mbl_no)
             refs.setdefault("booking", si.mbl.booking.booking_no)
+            validated_data["shipment_refs"] = refs
+            return validated_data
+        if sx is not None:
+            refs.setdefault("hbl", sx.hbl_no)
+            refs.setdefault("mbl", sx.mbl.mbl_no)
+            refs.setdefault("booking", sx.mbl.booking.booking_no)
             validated_data["shipment_refs"] = refs
             return validated_data
         return validated_data
@@ -205,6 +245,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "air_export_hawb",
             "air_export_mawb",
             "sea_import_hbl",
+            "sea_export_mbl",
+            "sea_export_hbl",
             "narration",
             "status",
             "status_display",
@@ -243,6 +285,10 @@ class InvoiceSerializer(serializers.ModelSerializer):
             self.fields["air_export_mawb"].queryset = AirExportMAWB.objects.filter(tenant=tenant)
         if "sea_import_hbl" in self.fields:
             self.fields["sea_import_hbl"].queryset = SeaImportHBL.objects.filter(tenant=tenant)
+        if "sea_export_mbl" in self.fields:
+            self.fields["sea_export_mbl"].queryset = SeaExportMBL.objects.filter(tenant=tenant)
+        if "sea_export_hbl" in self.fields:
+            self.fields["sea_export_hbl"].queryset = SeaExportHBLModel.objects.filter(tenant=tenant)
 
     def validate_exchange_rate(self, value):
         if value is None or value <= 0:
@@ -257,15 +303,18 @@ class InvoiceSerializer(serializers.ModelSerializer):
         ai_hawb = attrs.get("air_import_hawb") or getattr(self.instance, "air_import_hawb", None)
         ae_hawb = attrs.get("air_export_hawb") or getattr(self.instance, "air_export_hawb", None)
         si_hbl = attrs.get("sea_import_hbl") or getattr(self.instance, "sea_import_hbl", None)
-        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl) if x) > 1:
+        sx_hbl = attrs.get("sea_export_hbl") or getattr(self.instance, "sea_export_hbl", None)
+        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl, sx_hbl) if x) > 1:
             raise serializers.ValidationError(
-                "Choose only one shipment reference (air import/export HAWB or sea import HBL)."
+                "Choose only one shipment reference (air import/export HAWB or sea import/export HBL)."
             )
         hawb = ai_hawb or ae_hawb
         if hawb and job and hawb.job_id != job.pk:
             raise serializers.ValidationError({"job": "Must match the selected HAWB job."})
         if si_hbl and job and si_hbl.job_id != job.pk:
             raise serializers.ValidationError({"job": "Must match the selected Sea Import HBL job."})
+        if sx_hbl and job and sx_hbl.job_id != job.pk:
+            raise serializers.ValidationError({"job": "Must match the selected Sea Export HBL job."})
         return attrs
 
     def create(self, validated_data):
@@ -307,10 +356,12 @@ class InvoiceSerializer(serializers.ModelSerializer):
         ai = validated_data.get("air_import_hawb")
         ae = validated_data.get("air_export_hawb")
         si = validated_data.get("sea_import_hbl")
-        if ai is None and ae is None and si is None and self.instance:
+        sx = validated_data.get("sea_export_hbl")
+        if ai is None and ae is None and si is None and sx is None and self.instance:
             ai = getattr(self.instance, "air_import_hawb", None)
             ae = getattr(self.instance, "air_export_hawb", None)
             si = getattr(self.instance, "sea_import_hbl", None)
+            sx = getattr(self.instance, "sea_export_hbl", None)
         refs = dict(validated_data.get("shipment_refs") or {})
         air = ai or ae
         if air is not None:
@@ -322,6 +373,12 @@ class InvoiceSerializer(serializers.ModelSerializer):
             refs.setdefault("hbl", si.hbl_no)
             refs.setdefault("mbl", si.mbl.mbl_no)
             refs.setdefault("booking", si.mbl.booking.booking_no)
+            validated_data["shipment_refs"] = refs
+            return validated_data
+        if sx is not None:
+            refs.setdefault("hbl", sx.hbl_no)
+            refs.setdefault("mbl", sx.mbl.mbl_no)
+            refs.setdefault("booking", sx.mbl.booking.booking_no)
             validated_data["shipment_refs"] = refs
             return validated_data
         return validated_data
