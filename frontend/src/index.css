@@ -1,0 +1,30 @@
+/* FONT IMPORTS — keep at top above Tailwind */
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap');
+
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+
+@layer utilities {
+  .font-cursive {
+    font-family: 'Dancing Script', cursive;
+  }
+  .font-serif {
+    font-family: 'Playfair Display', serif;
+  }
+  .font-sans {
+    font-family: 'Inter', sans-serif;
+  }
+}
+
+body {
+  @apply font-sans antialiased;
+  @apply bg-gray-100 text-gray-900;
+}
+
+.dark body,
+body.dark,
+html.dark body {
+  @apply bg-[#0f172a] text-white;
+}
+

@@ -1,0 +1,163 @@
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
+import { useAuthStore } from '@/store/authStore';
+import { ROUTES } from '@/utils/constants';
+import { ProtectedRoute } from '@/routes/ProtectedRoute';
+import { LoginRedirectGuard } from '@/routes/LoginRedirectGuard';
+import { LoginPage } from '@/pages/LoginPage';
+import { OwnerDashboard } from '@/pages/OwnerDashboard';
+import { TenantApp } from '@/pages/TenantApp';
+import { AirImportLayout } from '@/pages/modules/air-import/AirImportLayout';
+import { ImportsPage, ShipmentsPage, CustomsPage } from '@/pages/modules/air-import/pages/TransactionPages';
+import { ShipmentAnalyticsPage, CostAnalysisPage, PerformanceMetricsPage } from '@/pages/modules/air-import/pages/ReportPages';
+import { SystemConfigPage, AuditLogsPage, DataSyncPage } from '@/pages/modules/air-import/pages/MaintenancePages';
+import { WorkflowPage, AutomationPage, NotificationsPage } from '@/pages/modules/air-import/pages/ProcessPages';
+import { TenantOwnerOnlyRoute } from '@/routes/TenantOwnerOnlyRoute';
+import { SettingsLayout } from '@/pages/settings/SettingsLayout';
+import { BrandingSettingsPage } from '@/pages/settings/BrandingSettingsPage';
+import { OrganizationSettingsPage } from '@/pages/settings/OrganizationSettingsPage';
+import { FinanceSettingsPage } from '@/pages/settings/FinanceSettingsPage';
+import { UsersSettingsPage } from '@/pages/settings/UsersSettingsPage';
+import { RolesPermissionsSettingsPage } from '@/pages/settings/RolesPermissionsSettingsPage';
+import { PartyListPage } from '@/pages/foundation/PartyListPage';
+import { PartyFormPage } from '@/pages/foundation/PartyFormPage';
+import { JobListPage } from '@/pages/foundation/JobListPage';
+import { JobCreatePage } from '@/pages/foundation/JobCreatePage';
+import { JobDetailPage } from '@/pages/foundation/JobDetailPage';
+
+function RootRedirect() {
+  const isInitialized = useAuthStore((s) => s.isInitialized);
+  const user = useAuthStore((s) => s.user);
+
+  if (!isInitialized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0f172a]">
+        <div className="animate-spin h-10 w-10 border-2 border-indigo-400 border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  if (!user) return <Navigate to={ROUTES.LOGIN} replace />;
+  if (user.account_type === 'PLATFORM_OWNER') return <Navigate to={ROUTES.OWNER} replace />;
+  return <Navigate to={ROUTES.APP} replace />;
+}
+
+const router = createBrowserRouter([
+  { path: '/', element: <RootRedirect /> },
+  {
+    path: ROUTES.LOGIN,
+    element: (
+      <LoginRedirectGuard>
+        <LoginPage />
+      </LoginRedirectGuard>
+    ),
+  },
+  {
+    path: ROUTES.OWNER,
+    element: (
+      <ProtectedRoute allowOwnerOnly>
+        <OwnerDashboard />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: ROUTES.APP,
+    element: (
+      <ProtectedRoute allowTenantOnly>
+        <TenantApp />
+      </ProtectedRoute>
+    ),
+    children: [
+      {
+        path: 'air-import',
+        element: <AirImportLayout />,
+        children: [
+          // Transactions Tab
+          { path: 'transactions/imports', element: <ImportsPage /> },
+          { path: 'transactions/shipments', element: <ShipmentsPage /> },
+          { path: 'transactions/customs', element: <CustomsPage /> },
+          // Reports Tab
+          { path: 'reports/shipment-analytics', element: <ShipmentAnalyticsPage /> },
+          { path: 'reports/cost-analysis', element: <CostAnalysisPage /> },
+          { path: 'reports/performance', element: <PerformanceMetricsPage /> },
+          // Maintenance Tab
+          { path: 'maintenance/system-config', element: <SystemConfigPage /> },
+          { path: 'maintenance/audit-logs', element: <AuditLogsPage /> },
+          { path: 'maintenance/data-sync', element: <DataSyncPage /> },
+          // Process Tab
+          { path: 'process/workflow', element: <WorkflowPage /> },
+          { path: 'process/automation', element: <AutomationPage /> },
+          { path: 'process/notifications', element: <NotificationsPage /> },
+        ],
+      },
+      {
+        path: 'foundation/parties',
+        element: <PartyListPage />,
+      },
+      {
+        path: 'foundation/parties/new',
+        element: <PartyFormPage />,
+      },
+      {
+        path: 'foundation/parties/:id/edit',
+        element: <PartyFormPage />,
+      },
+      {
+        path: 'foundation/jobs',
+        element: <JobListPage />,
+      },
+      {
+        path: 'foundation/jobs/new',
+        element: <JobCreatePage />,
+      },
+      {
+        path: 'foundation/jobs/:id',
+        element: <JobDetailPage />,
+      },
+      {
+        path: 'settings',
+        element: <SettingsLayout />,
+        children: [
+          { index: true, element: <Navigate to="branding" replace /> },
+          { path: 'branding', element: <BrandingSettingsPage /> },
+          {
+            path: 'organization',
+            element: (
+              <TenantOwnerOnlyRoute>
+                <OrganizationSettingsPage />
+              </TenantOwnerOnlyRoute>
+            ),
+          },
+          {
+            path: 'finance',
+            element: (
+              <TenantOwnerOnlyRoute>
+                <FinanceSettingsPage />
+              </TenantOwnerOnlyRoute>
+            ),
+          },
+          {
+            path: 'users',
+            element: (
+              <TenantOwnerOnlyRoute>
+                <UsersSettingsPage />
+              </TenantOwnerOnlyRoute>
+            ),
+          },
+          {
+            path: 'roles-permissions',
+            element: (
+              <TenantOwnerOnlyRoute>
+                <RolesPermissionsSettingsPage />
+              </TenantOwnerOnlyRoute>
+            ),
+          },
+        ],
+      },
+    ],
+  },
+  { path: '*', element: <Navigate to="/" replace /> },
+]);
+
+export function AppRoutes() {
+  return <RouterProvider router={router} />;
+}

@@ -1,0 +1,23 @@
+<svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <!-- Dark mode background -->
+  <defs>
+    <pattern id="dots-dark" x="30" y="30" width="30" height="30" patternUnits="userSpaceOnUse">
+      <circle cx="15" cy="15" r="2" fill="#374151" opacity="0.3"/>
+    </pattern>
+    <linearGradient id="grad-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#111827;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1f2937;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="1200" height="800" fill="url(#grad-dark)"/>
+  
+  <!-- Decorative circles -->
+  <circle cx="100" cy="100" r="150" fill="#1e3a8a" opacity="0.15"/>
+  <circle cx="1100" cy="700" r="200" fill="#7c3aed" opacity="0.08"/>
+  <circle cx="600" cy="400" r="100" fill="#0ea5e9" opacity="0.1"/>
+  
+  <!-- Grid pattern -->
+  <rect width="1200" height="800" fill="url(#dots-dark)"/>
+</svg>

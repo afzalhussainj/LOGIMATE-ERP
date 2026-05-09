@@ -1,0 +1,1 @@
+export { LogimateLogo } from './LogimateLogo';

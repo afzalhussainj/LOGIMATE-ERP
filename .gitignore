@@ -1,0 +1,19 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# Build / IDE
+dist/
+.idea
+.vscode/
+*.log
