@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from apps.members.models import User
-from apps.rbac.models import Permission, Role
+from apps.rbac.models import Permission, Role, RolePermission, UserRole
 from apps.tenants.models import Module, Tenant, TenantModuleEntitlement
 
 
@@ -48,7 +48,7 @@ class Command(BaseCommand):
             self.create_tenant_entitlements(tenant, modules)
 
             # Create sample permissions and roles
-            self.create_permissions_and_roles(tenant, modules)
+            self.create_permissions_and_roles(tenant, modules, tenant_owner, tenant_user)
 
         self.stdout.write(self.style.SUCCESS("\n" + "=" * 80))
         self.stdout.write(self.style.SUCCESS("Bootstrap completed successfully!"))
@@ -253,7 +253,7 @@ class Command(BaseCommand):
             status = "created" if created else "already exists"
             self.stdout.write(f"  Entitlement for '{module.label}' {status}")
 
-    def create_permissions_and_roles(self, tenant, modules):
+    def create_permissions_and_roles(self, tenant, modules, tenant_owner, tenant_user):
         """Create sample permissions and roles for the tenant."""
         self.stdout.write("Creating permissions and roles...")
 
@@ -270,6 +270,16 @@ class Command(BaseCommand):
             ("foundation.currencies.write", "Manage currencies and exchange rates", None),
             ("foundation.jobs.read", "View jobs", None),
             ("foundation.jobs.write", "Create and update jobs", None),
+            ("accounts.chart.read", "View chart of accounts", None),
+            ("accounts.chart.write", "Manage chart of accounts", None),
+            ("accounts.voucher.read", "View vouchers", None),
+            ("accounts.voucher.write", "Create and edit draft vouchers", None),
+            ("accounts.voucher.post", "Post and reverse vouchers", None),
+            ("accounts.reports.read", "View ledger and trial balance", None),
+            ("accounts.cheque.read", "View cheques", None),
+            ("accounts.cheque.write", "Manage cheques", None),
+            ("accounts.config.read", "View accounting configuration", None),
+            ("accounts.config.write", "Update accounting configuration", None),
         ]
 
         permissions = []
@@ -306,3 +316,18 @@ class Command(BaseCommand):
         )
         status = "created" if created else "already exists"
         self.stdout.write(f"  Role '{viewer_role.name}' {status}")
+
+        admin_role.role_permissions.all().delete()
+        viewer_role.role_permissions.all().delete()
+
+        for perm in permissions:
+            RolePermission.objects.get_or_create(role=admin_role, permission=perm)
+
+        read_permissions = [p for p in permissions if p.key.endswith(".read")]
+        for perm in read_permissions:
+            RolePermission.objects.get_or_create(role=viewer_role, permission=perm)
+
+        UserRole.objects.get_or_create(user=tenant_owner, role=admin_role)
+        UserRole.objects.get_or_create(user=tenant_user, role=viewer_role)
+
+        self.stdout.write("  Role-permission assignments synced")

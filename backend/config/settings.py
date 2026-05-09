@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.rbac",
     "apps.platform",
     "apps.foundation",
+    "apps.accounts",
 ]
 
 MIDDLEWARE = [

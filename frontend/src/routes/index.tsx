@@ -23,6 +23,15 @@ import { PartyFormPage } from '@/pages/foundation/PartyFormPage';
 import { JobListPage } from '@/pages/foundation/JobListPage';
 import { JobCreatePage } from '@/pages/foundation/JobCreatePage';
 import { JobDetailPage } from '@/pages/foundation/JobDetailPage';
+import { AccountsLayout } from '@/pages/accounts/AccountsLayout';
+import { ChartOfAccountsPage } from '@/pages/accounts/ChartOfAccountsPage';
+import { AccountFormPage } from '@/pages/accounts/AccountFormPage';
+import { VoucherListPage } from '@/pages/accounts/VoucherListPage';
+import { VoucherFormPage } from '@/pages/accounts/VoucherFormPage';
+import { VoucherDetailPage } from '@/pages/accounts/VoucherDetailPage';
+import { LedgerReportPage } from '@/pages/accounts/LedgerReportPage';
+import { TrialBalancePage } from '@/pages/accounts/TrialBalancePage';
+import { ChequesPage } from '@/pages/accounts/ChequesPage';
 
 function RootRedirect() {
   const isInitialized = useAuthStore((s) => s.isInitialized);
@@ -112,6 +121,23 @@ const router = createBrowserRouter([
       {
         path: 'foundation/jobs/:id',
         element: <JobDetailPage />,
+      },
+      {
+        path: 'accounts',
+        element: <AccountsLayout />,
+        children: [
+          { index: true, element: <Navigate to="chart" replace /> },
+          { path: 'chart', element: <ChartOfAccountsPage /> },
+          { path: 'chart/new', element: <AccountFormPage /> },
+          { path: 'chart/:id/edit', element: <AccountFormPage /> },
+          { path: 'vouchers', element: <VoucherListPage /> },
+          { path: 'vouchers/new', element: <VoucherFormPage /> },
+          { path: 'vouchers/:id', element: <VoucherDetailPage /> },
+          { path: 'vouchers/:id/edit', element: <VoucherFormPage /> },
+          { path: 'ledger', element: <LedgerReportPage /> },
+          { path: 'trial-balance', element: <TrialBalancePage /> },
+          { path: 'cheques', element: <ChequesPage /> },
+        ],
       },
       {
         path: 'settings',

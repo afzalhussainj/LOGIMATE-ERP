@@ -12,33 +12,114 @@ from apps.rbac.models import Role, Permission, UserRole, RolePermission
 User = get_user_model()
 
 
+def _parse_iso_or_date(val):
+    if isinstance(val, date):
+        return val
+    return date.fromisoformat(str(val))
+
+
+def _fiscal_dates_from_mm_dd(start_mm_dd: str, end_mm_dd: str, anchor_year: int) -> tuple[date, date]:
+    """Build fiscal start/end full dates; if end falls before start in same year, roll end to next year."""
+    sm, sd = map(int, start_mm_dd.split("-"))
+    em, ed = map(int, end_mm_dd.split("-"))
+    start_d = date(anchor_year, sm, sd)
+    end_try = date(anchor_year, em, ed)
+    if end_try <= start_d:
+        end_d = date(anchor_year + 1, em, ed)
+    else:
+        end_d = end_try
+    return start_d, end_d
+
+
 class TenantSettingsSerializer(serializers.ModelSerializer):
     """Serializer for tenant settings."""
-    
-    tenant_id = serializers.UUIDField(source='tenant.id', read_only=True)
-    tenant_name = serializers.CharField(source='tenant.name', read_only=True)
 
-    
+    tenant_id = serializers.IntegerField(source="tenant.id", read_only=True)
+    tenant_name = serializers.CharField(source="tenant.name", read_only=True)
+    financial_year_start = serializers.SerializerMethodField(read_only=True)
+    financial_year_end = serializers.SerializerMethodField(read_only=True)
+
     class Meta:
         model = TenantSettings
         fields = [
-            'tenant_id',
-            'tenant_name',
-            'theme_dark_mode',
-            'location',
-            'currency',
-            'fiscal_year_start',
-            'fiscal_year_end',
-            'created_at',
-            'updated_at',
+            "tenant_id",
+            "tenant_name",
+            "theme_dark_mode",
+            "location",
+            "currency",
+            "fiscal_year_start",
+            "fiscal_year_end",
+            "financial_year_start",
+            "financial_year_end",
+            "created_at",
+            "updated_at",
         ]
-        read_only_fields = ['tenant_id', 'tenant_name', 'created_at', 'updated_at']
+        read_only_fields = [
+            "tenant_id",
+            "tenant_name",
+            "financial_year_start",
+            "financial_year_end",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_financial_year_start(self, obj: TenantSettings) -> str:
+        return obj.fiscal_year_start.strftime("%m-%d") if obj.fiscal_year_start else ""
+
+    def get_financial_year_end(self, obj: TenantSettings) -> str:
+        return obj.fiscal_year_end.strftime("%m-%d") if obj.fiscal_year_end else ""
+
+    def validate(self, attrs):
+        data = getattr(self, "initial_data", {}) or {}
+        anchor = date.today().year
+        if self.instance and self.instance.fiscal_year_start:
+            anchor = self.instance.fiscal_year_start.year
+
+        new_start = attrs.get("fiscal_year_start")
+        new_end = attrs.get("fiscal_year_end")
+
+        if "financial_year_start" in data and data["financial_year_start"]:
+            fs = data["financial_year_start"]
+            fe = data.get("financial_year_end") or (
+                self.instance.fiscal_year_end.strftime("%m-%d") if self.instance else None
+            )
+            if not fe:
+                raise serializers.ValidationError(
+                    {"financial_year_end": "Both financial year start and end are required."},
+                )
+            start_d, end_d = _fiscal_dates_from_mm_dd(fs, fe, anchor)
+            attrs["fiscal_year_start"] = start_d
+            attrs["fiscal_year_end"] = end_d
+            new_start = start_d
+            new_end = end_d
+
+        elif "financial_year_end" in data and data["financial_year_end"]:
+            fe = data["financial_year_end"]
+            fs = data.get("financial_year_start") or (
+                self.instance.fiscal_year_start.strftime("%m-%d") if self.instance else None
+            )
+            if not fs:
+                raise serializers.ValidationError(
+                    {"financial_year_start": "Both financial year start and end are required."},
+                )
+            start_d, end_d = _fiscal_dates_from_mm_dd(fs, fe, anchor)
+            attrs["fiscal_year_start"] = start_d
+            attrs["fiscal_year_end"] = end_d
+            new_start = start_d
+            new_end = end_d
+
+        if new_start and new_end and new_end <= new_start:
+            raise serializers.ValidationError(
+                {"fiscal_year_end": "Fiscal year end must be after start date."},
+            )
+
+        return attrs
 
     def validate_fiscal_year_end(self, value):
-        """Ensure fiscal year end is after start."""
-        fiscal_year_start = self.initial_data.get('fiscal_year_start')
+        """Ensure fiscal year end is after start when fiscal dates passed explicitly."""
+        fiscal_year_start = self.initial_data.get("fiscal_year_start")
         if fiscal_year_start:
-            start_date = date.fromisoformat(fiscal_year_start) if isinstance(fiscal_year_start, str) else fiscal_year_start
+            start_date = _parse_iso_or_date(fiscal_year_start)
             if value <= start_date:
                 raise serializers.ValidationError("Fiscal year end must be after start date.")
         return value
