@@ -9,6 +9,7 @@ import { seaExportApi } from '@/api/seaExport';
 import { seaImportApi } from '@/api/seaImport';
 import { airImportApi } from '@/api/airImport';
 import { customClearanceApi } from '@/api/customClearance';
+import { truckingApi } from '@/api/trucking';
 import { opfinanceApi } from '@/api/opfinance';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -36,6 +37,7 @@ const lineSchema = z.object({
   expense_account: z.coerce.number().int().positive('Select an expense account'),
   description: z.string().optional(),
   amount: positiveDecimal,
+  trucking_expense_category: z.string().optional(),
 });
 
 const schema = z.object({
@@ -60,6 +62,7 @@ const schema = z.object({
   sea_import_hbl: z.union([z.literal(0), z.coerce.number().int().positive()]),
   sea_export_hbl: z.union([z.literal(0), z.coerce.number().int().positive()]),
   clearance_job_sheet: z.union([z.literal(0), z.coerce.number().int().positive()]),
+  trucking_trip: z.union([z.literal(0), z.coerce.number().int().positive()]),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -101,12 +104,13 @@ export function ExpenseFormPage() {
       payable_account: 0,
       narration: '',
       refs: emptyShipmentRefs(),
-      lines: [{ expense_account: 0, description: '', amount: '' }],
+      lines: [{ expense_account: 0, description: '', amount: '', trucking_expense_category: '' }],
       air_import_hawb: 0,
       air_export_hawb: 0,
       sea_import_hbl: 0,
       sea_export_hbl: 0,
       clearance_job_sheet: 0,
+      trucking_trip: 0,
     },
   });
 
@@ -146,6 +150,12 @@ export function ExpenseFormPage() {
     enabled: Number(jobId) > 0 && moduleType === 'custom_clearance',
   });
 
+  const tripsTrucking = useQuery({
+    queryKey: ['trucking', 'trips', 'expense-form', jobId],
+    queryFn: () => truckingApi.listTrips({ job: jobId, page_size: 200 }),
+    enabled: Number(jobId) > 0 && moduleType === 'trucking',
+  });
+
   useEffect(() => {
     const j = jobs.find((x) => x.id === Number(jobId));
     if (j) setValue('module_type', j.module_type as JobModuleType);
@@ -159,12 +169,14 @@ export function ExpenseFormPage() {
     const hs = searchParams.get('sea_import_hbl');
     const hx = searchParams.get('sea_export_hbl');
     const cc = searchParams.get('clearance_job_sheet');
+    const tt = searchParams.get('trucking_trip');
     if (j) setValue('job', Number(j), { shouldValidate: true });
     if (h) setValue('air_import_hawb', Number(h), { shouldValidate: true });
     if (he) setValue('air_export_hawb', Number(he), { shouldValidate: true });
     if (hs) setValue('sea_import_hbl', Number(hs), { shouldValidate: true });
     if (hx) setValue('sea_export_hbl', Number(hx), { shouldValidate: true });
     if (cc) setValue('clearance_job_sheet', Number(cc), { shouldValidate: true });
+    if (tt) setValue('trucking_trip', Number(tt), { shouldValidate: true });
   }, [searchParams, setValue, editId]);
 
   useEffect(() => {
@@ -185,12 +197,14 @@ export function ExpenseFormPage() {
         expense_account: ln.expense_account,
         description: ln.description ?? '',
         amount: ln.amount,
+        trucking_expense_category: ln.trucking_expense_category ?? '',
       })),
       air_import_hawb: row.air_import_hawb ?? 0,
       air_export_hawb: row.air_export_hawb ?? 0,
       sea_import_hbl: row.sea_import_hbl ?? 0,
       sea_export_hbl: row.sea_export_hbl ?? 0,
       clearance_job_sheet: row.clearance_job_sheet ?? 0,
+      trucking_trip: row.trucking_trip ?? 0,
     });
   }, [existing.data, reset]);
 
@@ -213,10 +227,15 @@ export function ExpenseFormPage() {
         sea_export_hbl: data.module_type === 'sea_export' && data.sea_export_hbl > 0 ? data.sea_export_hbl : null,
         clearance_job_sheet:
           data.module_type === 'custom_clearance' && data.clearance_job_sheet > 0 ? data.clearance_job_sheet : null,
+        trucking_trip: data.module_type === 'trucking' && data.trucking_trip > 0 ? data.trucking_trip : null,
         lines: data.lines.map((ln) => ({
           expense_account: ln.expense_account,
           description: ln.description?.trim() || '',
           amount: ln.amount,
+          trucking_expense_category:
+            data.module_type === 'trucking' && (ln.trucking_expense_category ?? '').trim()
+              ? (ln.trucking_expense_category ?? '').trim()
+              : '',
         })),
       };
       if (editId != null) return opfinanceApi.updateExpense(editId, payload);
@@ -381,6 +400,26 @@ export function ExpenseFormPage() {
             </div>
           )}
 
+          {moduleType === 'trucking' && Number(jobId) > 0 && (
+            <div className="md:col-span-2">
+              <label className="block text-sm mb-1">Trucking trip (optional)</label>
+              <select
+                className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900"
+                {...register('trucking_trip', { valueAsNumber: true })}
+              >
+                <option value={0}>None</option>
+                {(tripsTrucking.data?.results ?? []).map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.trip_no} — {t.container_no}
+                  </option>
+                ))}
+              </select>
+              <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
+                Links vendor cost to a trip for filtering and shipment references.
+              </p>
+            </div>
+          )}
+
           {moduleType === 'air_export' && Number(jobId) > 0 && (
             <div className="md:col-span-2">
               <label className="block text-sm mb-1">Air Export HAWB (optional)</label>
@@ -474,7 +513,9 @@ export function ExpenseFormPage() {
             <Button
               type="button"
               variant="secondary"
-              onClick={() => append({ expense_account: 0, description: '', amount: '' })}
+              onClick={() =>
+                append({ expense_account: 0, description: '', amount: '', trucking_expense_category: '' })
+              }
             >
               Add line
             </Button>
@@ -514,6 +555,22 @@ export function ExpenseFormPage() {
                     <p className="text-red-500 text-xs mt-1">{errors.lines[idx]?.amount?.message}</p>
                   )}
                 </div>
+                {moduleType === 'trucking' && (
+                  <div className="md:col-span-12">
+                    <label className="block text-xs mb-1">Trucking category (optional)</label>
+                    <select
+                      className="w-full border rounded-lg px-2 py-2 bg-white text-gray-900 text-sm"
+                      {...register(`lines.${idx}.trucking_expense_category`)}
+                    >
+                      <option value="">—</option>
+                      <option value="fuel">Fuel</option>
+                      <option value="toll">Toll</option>
+                      <option value="driver_charges">Driver charges</option>
+                      <option value="maintenance">Maintenance</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                )}
                 <div className="md:col-span-1 flex justify-end">
                   <Button type="button" variant="secondary" disabled={fields.length <= 1} onClick={() => remove(idx)}>
                     ✕

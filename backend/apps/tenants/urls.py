@@ -37,5 +37,6 @@ urlpatterns = [
     path('custom-clearance/', include('apps.custom_clearance.urls')),
     path('opfinance/', include('apps.opfinance.urls')),
     path('warehouse/', include('apps.warehouse.urls')),
+    path('trucking/', include('apps.trucking.urls')),
     path('', include(router.urls)),
 ]

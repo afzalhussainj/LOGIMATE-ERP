@@ -12,6 +12,7 @@ import {
   Send,
   Settings,
   Ship,
+  Truck,
   Warehouse,
   Wallet,
 } from 'lucide-react';
@@ -72,6 +73,14 @@ const TENANT_MODULES: Module[] = [
     route: '/app/warehouse/stock',
     activePath: '/app/warehouse',
     description: 'Inbound/outbound inventory by job, locations, transfers, and adjustments',
+  },
+  {
+    id: 'trucking',
+    label: 'Trucking',
+    icon: Truck,
+    route: '/app/trucking/trips',
+    activePath: '/app/trucking',
+    description: 'Trips by job and container, drivers, vehicles, milestones, and operational finance links',
   },
   {
     id: 'custom-clearance',

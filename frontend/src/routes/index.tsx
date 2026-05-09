@@ -122,6 +122,14 @@ import { WarehouseDamageLossPage } from '@/pages/modules/warehouse/WarehouseDama
 import { WarehouseTransferPage } from '@/pages/modules/warehouse/WarehouseTransferPage';
 import { WarehouseAdjustmentPage } from '@/pages/modules/warehouse/WarehouseAdjustmentPage';
 import { WarehouseReportsPage } from '@/pages/modules/warehouse/WarehouseReportsPage';
+import { TruckingLayout } from '@/pages/modules/trucking/TruckingLayout';
+import { TruckingVehiclesPage } from '@/pages/modules/trucking/TruckingVehiclesPage';
+import { TruckingDriversPage } from '@/pages/modules/trucking/TruckingDriversPage';
+import { TruckingContainersPage } from '@/pages/modules/trucking/TruckingContainersPage';
+import { TruckingTripListPage } from '@/pages/modules/trucking/TruckingTripListPage';
+import { TruckingTripNewPage } from '@/pages/modules/trucking/TruckingTripNewPage';
+import { TruckingTripDetailPage } from '@/pages/modules/trucking/TruckingTripDetailPage';
+import { TruckingReportsPage } from '@/pages/modules/trucking/TruckingReportsPage';
 import { CustomClearanceLayout } from '@/pages/modules/custom-clearance/CustomClearanceLayout';
 import { ClearanceDashboardPage } from '@/pages/modules/custom-clearance/pages/ClearanceDashboardPage';
 import { JobSheetListPage } from '@/pages/modules/custom-clearance/pages/JobSheetListPage';
@@ -351,6 +359,20 @@ const router = createBrowserRouter([
           { path: 'transfers', element: <WarehouseTransferPage /> },
           { path: 'adjustments', element: <WarehouseAdjustmentPage /> },
           { path: 'reports', element: <WarehouseReportsPage /> },
+        ],
+      },
+      {
+        path: 'trucking',
+        element: <TruckingLayout />,
+        children: [
+          { index: true, element: <Navigate to="trips" replace /> },
+          { path: 'vehicles', element: <TruckingVehiclesPage /> },
+          { path: 'drivers', element: <TruckingDriversPage /> },
+          { path: 'containers', element: <TruckingContainersPage /> },
+          { path: 'trips', element: <TruckingTripListPage /> },
+          { path: 'trips/new', element: <TruckingTripNewPage /> },
+          { path: 'trips/:id', element: <TruckingTripDetailPage /> },
+          { path: 'reports', element: <TruckingReportsPage /> },
         ],
       },
       {

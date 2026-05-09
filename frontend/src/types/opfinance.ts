@@ -7,6 +7,7 @@ export interface ExpenseLine {
   description?: string;
   amount: string;
   amount_base?: string | null;
+  trucking_expense_category?: string;
 }
 
 export interface Expense {
@@ -26,6 +27,7 @@ export interface Expense {
   sea_import_hbl?: number | null;
   sea_export_hbl?: number | null;
   clearance_job_sheet?: number | null;
+  trucking_trip?: number | null;
   shipment_refs?: Record<string, string>;
   narration?: string;
   status: OperationalDocStatus;
@@ -64,6 +66,7 @@ export interface Invoice {
   sea_export_mbl?: number | null;
   sea_export_hbl?: number | null;
   clearance_job_sheet?: number | null;
+  trucking_trip?: number | null;
   shipment_refs?: Record<string, string>;
   narration?: string;
   status: OperationalDocStatus;

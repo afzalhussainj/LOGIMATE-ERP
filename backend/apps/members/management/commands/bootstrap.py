@@ -130,6 +130,11 @@ class Command(BaseCommand):
                 "label": "Custom Clearance",
                 "description": "Record clearance references and job sheets (tracking — no filing)",
             },
+            {
+                "key": "trucking",
+                "label": "Trucking",
+                "description": "Road transport, vehicles, drivers, and trip execution",
+            },
         ]
 
         modules = []
@@ -305,6 +310,8 @@ class Command(BaseCommand):
             ("opfinance.profitability.read", "View job profitability aggregates", None),
             ("warehouse.read", "View warehouse locations, stock, movements, and reports", modules[4]),
             ("warehouse.write", "Create/update warehouse inward/outward, transfers, adjustments", modules[4]),
+            ("trucking.read", "View trucking vehicles, drivers, trips, and reports", modules[7]),
+            ("trucking.write", "Create/update trucking master data, trips, and delivery confirmation", modules[7]),
         ]
 
         permissions = []

@@ -9,6 +9,7 @@ import { seaExportApi } from '@/api/seaExport';
 import { seaImportApi } from '@/api/seaImport';
 import { airImportApi } from '@/api/airImport';
 import { customClearanceApi } from '@/api/customClearance';
+import { truckingApi } from '@/api/trucking';
 import { opfinanceApi } from '@/api/opfinance';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -62,6 +63,7 @@ const schema = z.object({
   sea_import_hbl: z.union([z.literal(0), z.coerce.number().int().positive()]),
   sea_export_hbl: z.union([z.literal(0), z.coerce.number().int().positive()]),
   clearance_job_sheet: z.union([z.literal(0), z.coerce.number().int().positive()]),
+  trucking_trip: z.union([z.literal(0), z.coerce.number().int().positive()]),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -111,6 +113,7 @@ export function InvoiceFormPage() {
       sea_import_hbl: 0,
       sea_export_hbl: 0,
       clearance_job_sheet: 0,
+      trucking_trip: 0,
     },
   });
 
@@ -150,6 +153,12 @@ export function InvoiceFormPage() {
     enabled: Number(jobId) > 0 && moduleType === 'custom_clearance',
   });
 
+  const tripsTrucking = useQuery({
+    queryKey: ['trucking', 'trips', 'invoice-form', jobId],
+    queryFn: () => truckingApi.listTrips({ job: jobId, page_size: 200 }),
+    enabled: Number(jobId) > 0 && moduleType === 'trucking',
+  });
+
   useEffect(() => {
     const j = jobs.find((x) => x.id === Number(jobId));
     if (j) setValue('module_type', j.module_type as JobModuleType);
@@ -163,12 +172,16 @@ export function InvoiceFormPage() {
     const hs = searchParams.get('sea_import_hbl');
     const hx = searchParams.get('sea_export_hbl');
     const cc = searchParams.get('clearance_job_sheet');
+    const tt = searchParams.get('trucking_trip');
+    const cp = searchParams.get('customer_party');
     if (j) setValue('job', Number(j), { shouldValidate: true });
     if (h) setValue('air_import_hawb', Number(h), { shouldValidate: true });
     if (he) setValue('air_export_hawb', Number(he), { shouldValidate: true });
     if (hs) setValue('sea_import_hbl', Number(hs), { shouldValidate: true });
     if (hx) setValue('sea_export_hbl', Number(hx), { shouldValidate: true });
     if (cc) setValue('clearance_job_sheet', Number(cc), { shouldValidate: true });
+    if (tt) setValue('trucking_trip', Number(tt), { shouldValidate: true });
+    if (cp) setValue('customer_party', Number(cp), { shouldValidate: true });
   }, [searchParams, setValue, editId]);
 
   useEffect(() => {
@@ -197,6 +210,7 @@ export function InvoiceFormPage() {
       sea_import_hbl: row.sea_import_hbl ?? 0,
       sea_export_hbl: row.sea_export_hbl ?? 0,
       clearance_job_sheet: row.clearance_job_sheet ?? 0,
+      trucking_trip: row.trucking_trip ?? 0,
     });
   }, [existing.data, reset]);
 
@@ -222,6 +236,7 @@ export function InvoiceFormPage() {
         sea_export_hbl: data.module_type === 'sea_export' && data.sea_export_hbl > 0 ? data.sea_export_hbl : null,
         clearance_job_sheet:
           data.module_type === 'custom_clearance' && data.clearance_job_sheet > 0 ? data.clearance_job_sheet : null,
+        trucking_trip: data.module_type === 'trucking' && data.trucking_trip > 0 ? data.trucking_trip : null,
         lines: data.lines.map((ln) => ({
           revenue_account: ln.revenue_account,
           description: ln.description?.trim() || '',
@@ -373,6 +388,26 @@ export function InvoiceFormPage() {
               </select>
               <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
                 Tie revenue to a clearance job sheet for profitability filtering.
+              </p>
+            </div>
+          )}
+
+          {moduleType === 'trucking' && Number(jobId) > 0 && (
+            <div className="md:col-span-2">
+              <label className="block text-sm mb-1">Trucking trip (optional)</label>
+              <select
+                className="w-full border rounded-lg px-3 py-3 bg-white text-gray-900"
+                {...register('trucking_trip', { valueAsNumber: true })}
+              >
+                <option value={0}>None</option>
+                {(tripsTrucking.data?.results ?? []).map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.trip_no} — {t.container_no}
+                  </option>
+                ))}
+              </select>
+              <p className={`text-xs mt-1 ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
+                Links billing to a trip for shipment references.
               </p>
             </div>
           )}

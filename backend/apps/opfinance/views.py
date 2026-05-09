@@ -66,6 +66,9 @@ class ExpenseViewSet(viewsets.ModelViewSet):
         mt = self.request.query_params.get("module_type")
         if mt:
             qs = qs.filter(module_type=mt)
+        tt = self.request.query_params.get("trucking_trip")
+        if tt:
+            qs = qs.filter(trucking_trip_id=tt)
         return qs
 
     def perform_destroy(self, instance):
@@ -121,6 +124,9 @@ class InvoiceViewSet(viewsets.ModelViewSet):
         mt = self.request.query_params.get("module_type")
         if mt:
             qs = qs.filter(module_type=mt)
+        tt = self.request.query_params.get("trucking_trip")
+        if tt:
+            qs = qs.filter(trucking_trip_id=tt)
         return qs
 
     def perform_destroy(self, instance):

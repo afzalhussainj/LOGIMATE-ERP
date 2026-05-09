@@ -27,12 +27,21 @@ from apps.opfinance.services.numbers import generate_document_no
 from apps.sea_export.models import SeaExportHBL as SeaExportHBLModel
 from apps.sea_export.models import SeaExportMBL
 from apps.sea_import.models import SeaImportHBL
+from apps.trucking.models import TruckingTrip
 
 
 class ExpenseLineSerializer(serializers.ModelSerializer):
     class Meta:
         model = ExpenseLine
-        fields = ["id", "line_no", "expense_account", "description", "amount", "amount_base"]
+        fields = [
+            "id",
+            "line_no",
+            "expense_account",
+            "description",
+            "amount",
+            "amount_base",
+            "trucking_expense_category",
+        ]
         read_only_fields = ["id", "line_no", "amount_base"]
 
 
@@ -60,6 +69,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
             "sea_import_hbl",
             "sea_export_hbl",
             "clearance_job_sheet",
+            "trucking_trip",
             "narration",
             "status",
             "status_display",
@@ -99,6 +109,8 @@ class ExpenseSerializer(serializers.ModelSerializer):
             self.fields["sea_export_hbl"].queryset = SeaExportHBLModel.objects.filter(tenant=tenant)
         if "clearance_job_sheet" in self.fields:
             self.fields["clearance_job_sheet"].queryset = ClearanceJobSheet.objects.filter(tenant=tenant)
+        if "trucking_trip" in self.fields:
+            self.fields["trucking_trip"].queryset = TruckingTrip.objects.filter(tenant=tenant)
 
     def validate_exchange_rate(self, value):
         if value is None or value <= 0:
@@ -115,9 +127,10 @@ class ExpenseSerializer(serializers.ModelSerializer):
         si_hbl = attrs.get("sea_import_hbl") or getattr(self.instance, "sea_import_hbl", None)
         sx_hbl = attrs.get("sea_export_hbl") or getattr(self.instance, "sea_export_hbl", None)
         cjs = attrs.get("clearance_job_sheet") or getattr(self.instance, "clearance_job_sheet", None)
-        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl, sx_hbl, cjs) if x) > 1:
+        tt = attrs.get("trucking_trip") or getattr(self.instance, "trucking_trip", None)
+        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl, sx_hbl, cjs, tt) if x) > 1:
             raise serializers.ValidationError(
-                "Choose only one shipment reference (air HAWB, sea HBL, or clearance job sheet)."
+                "Choose only one shipment reference (air HAWB, sea HBL, clearance job sheet, or trucking trip)."
             )
         hawb = ai_hawb or ae_hawb
         if hawb and job and hawb.job_id != job.pk:
@@ -128,6 +141,8 @@ class ExpenseSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"job": "Must match the selected Sea Export HBL job."})
         if cjs and job and cjs.job_id != job.pk:
             raise serializers.ValidationError({"job": "Must match the clearance job sheet job."})
+        if tt and job and tt.trucking_container.job_id != job.pk:
+            raise serializers.ValidationError({"job": "Must match the trucking trip job."})
         ref = attrs.get("vendor_invoice_ref")
         if ref is None and self.instance:
             ref = self.instance.vendor_invoice_ref
@@ -194,13 +209,21 @@ class ExpenseSerializer(serializers.ModelSerializer):
         si = validated_data.get("sea_import_hbl")
         sx = validated_data.get("sea_export_hbl")
         cjs = validated_data.get("clearance_job_sheet")
-        if ai is None and ae is None and si is None and sx is None and cjs is None and self.instance:
+        tt = validated_data.get("trucking_trip")
+        if ai is None and ae is None and si is None and sx is None and cjs is None and tt is None and self.instance:
             ai = getattr(self.instance, "air_import_hawb", None)
             ae = getattr(self.instance, "air_export_hawb", None)
             si = getattr(self.instance, "sea_import_hbl", None)
             sx = getattr(self.instance, "sea_export_hbl", None)
             cjs = getattr(self.instance, "clearance_job_sheet", None)
+            tt = getattr(self.instance, "trucking_trip", None)
         refs = dict(validated_data.get("shipment_refs") or {})
+        if tt is not None:
+            refs.setdefault("trip_no", tt.trip_no)
+            refs.setdefault("container_no", tt.trucking_container.container_no)
+            refs.setdefault("trucking_trip_id", str(tt.pk))
+            validated_data["shipment_refs"] = refs
+            return validated_data
         if cjs is not None:
             refs.setdefault("job_no", cjs.job.job_no)
             refs.setdefault("clearance_job_sheet_id", str(cjs.pk))
@@ -262,6 +285,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
             "sea_export_mbl",
             "sea_export_hbl",
             "clearance_job_sheet",
+            "trucking_trip",
             "narration",
             "status",
             "status_display",
@@ -306,6 +330,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
             self.fields["sea_export_hbl"].queryset = SeaExportHBLModel.objects.filter(tenant=tenant)
         if "clearance_job_sheet" in self.fields:
             self.fields["clearance_job_sheet"].queryset = ClearanceJobSheet.objects.filter(tenant=tenant)
+        if "trucking_trip" in self.fields:
+            self.fields["trucking_trip"].queryset = TruckingTrip.objects.filter(tenant=tenant)
 
     def validate_exchange_rate(self, value):
         if value is None or value <= 0:
@@ -322,9 +348,10 @@ class InvoiceSerializer(serializers.ModelSerializer):
         si_hbl = attrs.get("sea_import_hbl") or getattr(self.instance, "sea_import_hbl", None)
         sx_hbl = attrs.get("sea_export_hbl") or getattr(self.instance, "sea_export_hbl", None)
         cjs = attrs.get("clearance_job_sheet") or getattr(self.instance, "clearance_job_sheet", None)
-        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl, sx_hbl, cjs) if x) > 1:
+        tt = attrs.get("trucking_trip") or getattr(self.instance, "trucking_trip", None)
+        if sum(1 for x in (ai_hawb, ae_hawb, si_hbl, sx_hbl, cjs, tt) if x) > 1:
             raise serializers.ValidationError(
-                "Choose only one shipment reference (air HAWB, sea HBL, or clearance job sheet)."
+                "Choose only one shipment reference (air HAWB, sea HBL, clearance job sheet, or trucking trip)."
             )
         hawb = ai_hawb or ae_hawb
         if hawb and job and hawb.job_id != job.pk:
@@ -335,6 +362,8 @@ class InvoiceSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"job": "Must match the selected Sea Export HBL job."})
         if cjs and job and cjs.job_id != job.pk:
             raise serializers.ValidationError({"job": "Must match the clearance job sheet job."})
+        if tt and job and tt.trucking_container.job_id != job.pk:
+            raise serializers.ValidationError({"job": "Must match the trucking trip job."})
         return attrs
 
     def create(self, validated_data):
@@ -378,13 +407,21 @@ class InvoiceSerializer(serializers.ModelSerializer):
         si = validated_data.get("sea_import_hbl")
         sx = validated_data.get("sea_export_hbl")
         cjs = validated_data.get("clearance_job_sheet")
-        if ai is None and ae is None and si is None and sx is None and cjs is None and self.instance:
+        tt = validated_data.get("trucking_trip")
+        if ai is None and ae is None and si is None and sx is None and cjs is None and tt is None and self.instance:
             ai = getattr(self.instance, "air_import_hawb", None)
             ae = getattr(self.instance, "air_export_hawb", None)
             si = getattr(self.instance, "sea_import_hbl", None)
             sx = getattr(self.instance, "sea_export_hbl", None)
             cjs = getattr(self.instance, "clearance_job_sheet", None)
+            tt = getattr(self.instance, "trucking_trip", None)
         refs = dict(validated_data.get("shipment_refs") or {})
+        if tt is not None:
+            refs.setdefault("trip_no", tt.trip_no)
+            refs.setdefault("container_no", tt.trucking_container.container_no)
+            refs.setdefault("trucking_trip_id", str(tt.pk))
+            validated_data["shipment_refs"] = refs
+            return validated_data
         if cjs is not None:
             refs.setdefault("job_no", cjs.job.job_no)
             refs.setdefault("clearance_job_sheet_id", str(cjs.pk))
