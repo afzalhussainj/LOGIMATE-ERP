@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "apps.opfinance",
     "apps.warehouse",
     "apps.reporting",
+    "apps.chatbot",
 ]
 
 MIDDLEWARE = [
@@ -324,6 +325,16 @@ SPECTACULAR_SETTINGS = {
 
 # API Version
 API_VERSION = os.getenv("API_VERSION", "v1")
+
+# AI Chatbot Configuration
+# AI_PROVIDER: "anthropic" (default) — extend ai_client.py for other providers
+# AI_MODEL: Haiku is cost-effective for intent extraction
+# AI_API_KEY: provider API key (leave blank to use keyword-only fallback)
+AI_PROVIDER = os.getenv("AI_PROVIDER", "anthropic")
+AI_MODEL = os.getenv("AI_MODEL", "claude-haiku-4-5-20251001")
+AI_API_KEY = os.getenv("AI_API_KEY", "")
+AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "512"))
+AI_TIMEOUT_SECONDS = int(os.getenv("AI_TIMEOUT_SECONDS", "30"))
 
 # Logging Configuration
 LOGGING = {

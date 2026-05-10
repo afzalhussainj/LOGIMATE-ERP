@@ -313,6 +313,7 @@ class Command(BaseCommand):
             ("warehouse.write", "Create/update warehouse inward/outward, transfers, adjustments", modules[4]),
             ("trucking.read", "View trucking vehicles, drivers, trips, and reports", modules[7]),
             ("trucking.write", "Create/update trucking master data, trips, and delivery confirmation", modules[7]),
+            ("chatbot.chat.use", "Use the AI chatbot assistant for ERP operations", None),
         ]
 
         permissions = []
@@ -356,7 +357,9 @@ class Command(BaseCommand):
         for perm in permissions:
             RolePermission.objects.get_or_create(role=admin_role, permission=perm)
 
-        read_permissions = [p for p in permissions if p.key.endswith(".read")]
+        read_permissions = [
+            p for p in permissions if p.key.endswith(".read") or p.key == "chatbot.chat.use"
+        ]
         for perm in read_permissions:
             RolePermission.objects.get_or_create(role=viewer_role, permission=perm)
 

@@ -39,5 +39,6 @@ urlpatterns = [
     path('warehouse/', include('apps.warehouse.urls')),
     path('trucking/', include('apps.trucking.urls')),
     path('reporting/', include('apps.reporting.urls')),
+    path('chatbot/', include('apps.chatbot.urls')),
     path('', include(router.urls)),
 ]

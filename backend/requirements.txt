@@ -7,3 +7,5 @@ django-cors-headers>=4.3.0
 python-dotenv>=1.0.0
 gunicorn>=21.2.0
 argon2-cffi>=23.1.0
+# AI Chatbot — optional; keyword fallback is used if not installed or key absent
+anthropic>=0.40.0

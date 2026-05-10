@@ -175,6 +175,7 @@ import { DebitNoteFormPage } from '@/pages/opfinance/debit-notes/DebitNoteFormPa
 import { CreditNoteListPage } from '@/pages/opfinance/credit-notes/CreditNoteListPage';
 import { CreditNoteDetailPage } from '@/pages/opfinance/credit-notes/CreditNoteDetailPage';
 import { CreditNoteFormPage } from '@/pages/opfinance/credit-notes/CreditNoteFormPage';
+import { ChatbotPage } from '@/pages/ChatbotPage';
 
 function RootRedirect() {
   const isInitialized = useAuthStore((s) => s.isInitialized);
@@ -467,6 +468,10 @@ const router = createBrowserRouter([
           { path: 'trial-balance', element: <TrialBalancePage /> },
           { path: 'cheques', element: <ChequesPage /> },
         ],
+      },
+      {
+        path: 'chatbot',
+        element: <ChatbotPage />,
       },
       {
         path: 'settings',

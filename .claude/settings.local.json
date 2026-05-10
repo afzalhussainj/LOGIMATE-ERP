@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"D:\\\\download 2\\\\LOGIMATE-ERP\" -Recurse -Depth 2)",
+      "Bash(Select-Object FullName)",
+      "Bash(Head -30)",
+      "Bash(Get-ChildItem -Path \"D:\\\\download 2\\\\LOGIMATE-ERP\" -Directory)",
+      "Bash(Select-Object -ExpandProperty Name)",
+      "Bash(python -m venv .venv)",
+      "Bash(pip show *)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; $env:AI_API_KEY=\"\"; .\\\\.venv\\\\Scripts\\\\python.exe manage.py showmigrations chatbot 2>&1)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; $env:AI_API_KEY=\"\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_chatbot.py -v --tb=short 2>&1)"
+    ]
+  }
+}

@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import {
   Anchor,
   BarChart3,
+  Bot,
   Briefcase,
   ClipboardList,
   Landmark,
@@ -130,6 +131,15 @@ const TENANT_MODULES: Module[] = [
   },
 ];
 
+const CHATBOT_MODULE: Module = {
+  id: 'chatbot',
+  label: 'AI Assistant',
+  icon: Bot,
+  route: '/app/chatbot',
+  activePath: '/app/chatbot',
+  description: 'Ask questions and perform operations via natural language',
+};
+
 export function TenantApp() {
   const location = useLocation();
   const { user, clearSession } = useAuth();
@@ -233,6 +243,23 @@ export function TenantApp() {
               <div className={`text-xs font-semibold uppercase tracking-wider ${isDark ? 'text-gray-500' : 'text-gray-600'} px-3 py-2`}>
                 {sidebarOpen && 'Administration'}
               </div>
+              {/* AI Assistant link */}
+              <Link
+                to={CHATBOT_MODULE.route}
+                className={`flex items-center ${sidebarOpen ? 'gap-3 px-3' : 'justify-center px-0'} py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  isModuleActive(CHATBOT_MODULE.activePath ?? CHATBOT_MODULE.route)
+                    ? isDark
+                      ? 'bg-indigo-900/30 text-indigo-300'
+                      : 'bg-indigo-50 text-indigo-600'
+                    : isDark
+                      ? 'text-gray-400 hover:bg-gray-800'
+                      : 'text-gray-700 hover:bg-gray-100'
+                }`}
+                title={!sidebarOpen ? CHATBOT_MODULE.label : undefined}
+              >
+                <CHATBOT_MODULE.icon className={`flex-shrink-0 ${sidebarOpen ? 'h-5 w-5' : 'h-6 w-6'}`} />
+                {sidebarOpen && CHATBOT_MODULE.label}
+              </Link>
               <Link
                 to="/app/settings"
                 className={`flex items-center ${sidebarOpen ? 'gap-3 px-3' : 'justify-center px-0'} py-2.5 rounded-lg text-sm font-medium transition-colors ${
