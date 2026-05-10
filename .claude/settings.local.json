@@ -9,7 +9,8 @@
       "Bash(python -m venv .venv)",
       "Bash(pip show *)",
       "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; $env:AI_API_KEY=\"\"; .\\\\.venv\\\\Scripts\\\\python.exe manage.py showmigrations chatbot 2>&1)",
-      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; $env:AI_API_KEY=\"\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_chatbot.py -v --tb=short 2>&1)"
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; $env:AI_API_KEY=\"\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_chatbot.py -v --tb=short 2>&1)",
+      "Bash(Select-Object Name)"
     ]
   }
 }
