@@ -4,6 +4,7 @@
 
 - Composite indexes support common filters (e.g. **`AccountingAuditLog`**: `tenant` + `created_at` for audit timelines).
 - Operational models (jobs, invoices, etc.) include tenant-scoped indexes where listing/report filters require them.
+- **Operational finance:** `Invoice` and `Expense` include `(tenant, status, document_date)` for draft/posted lists and aging-style reports (see migration `opfinance.0008`).
 
 ## Query optimization
 

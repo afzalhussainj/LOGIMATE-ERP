@@ -22,8 +22,7 @@ services:
       dockerfile: Dockerfile
     container_name: logimate-api
     command: >
-          sh -c "python manage.py makemigrations --noinput &&
-            python manage.py migrate --noinput &&
+      sh -c "python manage.py migrate --noinput &&
              python manage.py collectstatic --noinput &&
              python manage.py runserver 0.0.0.0:8000"
     volumes:
@@ -31,7 +30,8 @@ services:
     ports:
       - "8000:8000"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - DEBUG=True
       - DB_HOST=db

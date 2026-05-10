@@ -327,6 +327,9 @@ class AirExportDocumentLogViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated, AirExportReadPermission]
     pagination_class = FoundationPagination
     serializer_class = AirExportDocumentLogSerializer
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["title", "kind", "mawb__mawb_no", "hawb__hawb_no"]
+    ordering_fields = ["created_at", "id"]
     ordering = ["-created_at"]
 
     def get_queryset(self):

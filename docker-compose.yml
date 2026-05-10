@@ -1,0 +1,73 @@
+# Full stack: PostgreSQL + Django API + React SPA (nginx).
+# From repo root:
+#   cp backend/.env.example backend/.env   # optional; defaults work for local smoke tests
+#   docker compose up --build
+# Then seed demo users:
+#   docker compose exec api python manage.py bootstrap
+#
+# URLs: UI http://localhost:5173  |  API http://localhost:8000/api/v1/  |  Docs http://localhost:8000/api/v1/docs/
+
+name: logimate
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: logimate-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-logimate}
+      POSTGRES_USER: ${DB_USER:-logimate}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-logimate}
+    ports:
+      - "${DB_PUBLISH_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-logimate} -d ${DB_NAME:-logimate}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: logimate-api
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DEBUG: "True"
+      USE_SQLITE: "False"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-logimate}
+      DB_USER: ${DB_USER:-logimate}
+      DB_PASSWORD: ${DB_PASSWORD:-logimate}
+    depends_on:
+      db:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api/v1
+    container_name: logimate-web
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:

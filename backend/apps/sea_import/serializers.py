@@ -307,7 +307,17 @@ class SeaImportDeliveryOrderSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "do_number", "status", "issued_at", "created_by", "hbl_no", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "do_number",
+            "status",
+            "issued_at",
+            "created_by",
+            "hbl_no",
+            "created_at",
+            "updated_at",
+        ]
+        extra_kwargs = {"consignee": {"required": False}}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

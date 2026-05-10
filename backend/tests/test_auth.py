@@ -2,6 +2,7 @@
 Tests for authentication endpoints.
 Tests cookie-based JWT authentication flow.
 """
+
 import pytest
 from django.conf import settings
 from rest_framework import status
@@ -61,7 +62,7 @@ class TestLoginView:
         assert me.data["tenant"]["name"] == "Test Tenant"
         assert me.data["tenant"]["slug"] == "test-tenant"
         assert len(me.data["enabled_modules"]) > 0
-        assert "test_module" in me.data["enabled_modules"]
+        assert any(m.get("key") == "test_module" for m in me.data["enabled_modules"])
 
     def test_login_invalid_credentials(self, api_client, platform_owner):
         """Test login with invalid credentials."""

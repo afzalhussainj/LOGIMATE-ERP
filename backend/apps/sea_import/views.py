@@ -198,7 +198,8 @@ class SeaImportDemurrageDetentionViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, SeaImportWritePermission]
     pagination_class = FoundationPagination
     serializer_class = SeaImportDemurrageDetentionSerializer
-    filter_backends = [OrderingFilter]
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["notes", "container__container_no", "job__job_no"]
     ordering_fields = ["period_start", "created_at"]
     ordering = ["-period_start", "-id"]
 

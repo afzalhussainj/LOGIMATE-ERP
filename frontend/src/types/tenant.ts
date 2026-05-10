@@ -1,9 +1,17 @@
+/**
+ * Backend contract (see docs/API_CONTRACTS.md):
+ * - fiscal_year_* : ISO date strings (DB canonical storage, writable on PATCH).
+ * - financial_year_* : MM-DD read-only convenience derived from fiscal dates (preferred for form UX).
+ */
 export interface TenantSettings {
   tenant_id?: string | number;
   tenant_name?: string;
   theme_dark_mode: boolean;
   location: string;
   currency: string;
+  /** ISO date (YYYY-MM-DD) — same period as financial_year_* */
+  fiscal_year_start?: string;
+  fiscal_year_end?: string;
   financial_year_start: string;
   financial_year_end: string;
 }

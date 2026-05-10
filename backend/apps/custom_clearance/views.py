@@ -154,7 +154,8 @@ class GoodsDeclarationItemViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, CustomClearanceWritePermission]
     pagination_class = FoundationPagination
     serializer_class = GoodsDeclarationItemSerializer
-    filter_backends = [OrderingFilter]
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["description", "hs_code"]
     ordering = ["id"]
 
     def get_queryset(self):
@@ -190,7 +191,8 @@ class ClearanceCostingLineViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, CustomClearanceWritePermission]
     pagination_class = FoundationPagination
     serializer_class = ClearanceCostingLineSerializer
-    filter_backends = [OrderingFilter]
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["description", "job_sheet__job__job_no"]
     ordering = ["id"]
 
     def get_queryset(self):

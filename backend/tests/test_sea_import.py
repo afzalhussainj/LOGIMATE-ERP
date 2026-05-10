@@ -114,9 +114,15 @@ def gl_ap(db, tenant, curr_usd):
 
 def _create_ports_vessel(api_client, tenant_owner):
     api_client.force_authenticate(user=tenant_owner)
-    pol = api_client.post("/api/v1/tenant/sea-import/ports/", {"code": "CNSHA", "name": "Shanghai"}, format="json")
-    pod = api_client.post("/api/v1/tenant/sea-import/ports/", {"code": "SGSIN", "name": "Singapore"}, format="json")
-    vessel = api_client.post("/api/v1/tenant/sea-import/vessels/", {"name": "MV Pytest"}, format="json")
+    pol = api_client.post(
+        "/api/v1/tenant/sea-import/ports/", {"code": "CNSHA", "name": "Shanghai"}, format="json"
+    )
+    pod = api_client.post(
+        "/api/v1/tenant/sea-import/ports/", {"code": "SGSIN", "name": "Singapore"}, format="json"
+    )
+    vessel = api_client.post(
+        "/api/v1/tenant/sea-import/vessels/", {"name": "MV Pytest"}, format="json"
+    )
     assert pol.status_code == status.HTTP_201_CREATED
     assert pod.status_code == status.HTTP_201_CREATED
     assert vessel.status_code == status.HTTP_201_CREATED
@@ -128,7 +134,11 @@ def test_booking_creates_one_job(api_client, tenant_owner, customer_party):
     api_client.force_authenticate(user=tenant_owner)
     r = api_client.post(
         "/api/v1/tenant/sea-import/bookings/",
-        {"booking_date": str(date.today()), "customer": customer_party.id, "shipment_details": {"cargo": "FCL"}},
+        {
+            "booking_date": str(date.today()),
+            "customer": customer_party.id,
+            "shipment_details": {"cargo": "FCL"},
+        },
         format="json",
     )
     assert r.status_code == status.HTTP_201_CREATED
@@ -137,7 +147,9 @@ def test_booking_creates_one_job(api_client, tenant_owner, customer_party):
 
 
 @pytest.mark.django_db
-def test_mbl_hbl_relationship(api_client, tenant_owner, customer_party, shipper_party, consignee_party, line_party):
+def test_mbl_hbl_relationship(
+    api_client, tenant_owner, customer_party, shipper_party, consignee_party, line_party
+):
     api_client.force_authenticate(user=tenant_owner)
     pol_id, pod_id, vessel_id = _create_ports_vessel(api_client, tenant_owner)
 
@@ -192,7 +204,9 @@ def test_mbl_hbl_relationship(api_client, tenant_owner, customer_party, shipper_
 
 
 @pytest.mark.django_db
-def test_container_lifecycle_strict(api_client, tenant_owner, customer_party, shipper_party, consignee_party, line_party):
+def test_container_lifecycle_strict(
+    api_client, tenant_owner, customer_party, shipper_party, consignee_party, line_party
+):
     api_client.force_authenticate(user=tenant_owner)
     pol_id, pod_id, _ = _create_ports_vessel(api_client, tenant_owner)
     b = api_client.post(
@@ -229,16 +243,24 @@ def test_container_lifecycle_strict(api_client, tenant_owner, customer_party, sh
     assert c.status_code == status.HTTP_201_CREATED
     cid = c.data["id"]
 
-    skip = api_client.post(f"/api/v1/tenant/sea-import/containers/{cid}/transition/", {"status": "arrived"}, format="json")
+    skip = api_client.post(
+        f"/api/v1/tenant/sea-import/containers/{cid}/transition/",
+        {"status": "arrived"},
+        format="json",
+    )
     assert skip.status_code == status.HTTP_400_BAD_REQUEST
 
     for st in ["loaded_shipper", "loaded_vessel", "arrived"]:
-        ok = api_client.post(f"/api/v1/tenant/sea-import/containers/{cid}/transition/", {"status": st}, format="json")
+        ok = api_client.post(
+            f"/api/v1/tenant/sea-import/containers/{cid}/transition/", {"status": st}, format="json"
+        )
         assert ok.status_code == status.HTTP_200_OK
 
 
 @pytest.mark.django_db
-def test_demurrage_calculate(api_client, tenant_owner, customer_party, shipper_party, consignee_party, line_party):
+def test_demurrage_calculate(
+    api_client, tenant_owner, customer_party, shipper_party, consignee_party, line_party
+):
     api_client.force_authenticate(user=tenant_owner)
     pol_id, pod_id, _ = _create_ports_vessel(api_client, tenant_owner)
     b = api_client.post(
@@ -274,14 +296,18 @@ def test_demurrage_calculate(api_client, tenant_owner, customer_party, shipper_p
     )
     assert row.status_code == status.HTTP_201_CREATED
 
-    calc = api_client.post(f"/api/v1/tenant/sea-import/demurrage/{row.data['id']}/calculate/", {}, format="json")
+    calc = api_client.post(
+        f"/api/v1/tenant/sea-import/demurrage/{row.data['id']}/calculate/", {}, format="json"
+    )
     assert calc.status_code == status.HTTP_200_OK
     assert calc.data["billable_days"] == 7
     assert Decimal(calc.data["calculated_amount"]) == Decimal("700.00")
 
 
 @pytest.mark.django_db
-def test_delivery_order_requires_arrival(api_client, tenant_owner, customer_party, shipper_party, consignee_party, line_party):
+def test_delivery_order_requires_arrival(
+    api_client, tenant_owner, customer_party, shipper_party, consignee_party, line_party
+):
     api_client.force_authenticate(user=tenant_owner)
     pol_id, pod_id, _ = _create_ports_vessel(api_client, tenant_owner)
     b = api_client.post(
@@ -327,7 +353,9 @@ def test_delivery_order_requires_arrival(api_client, tenant_owner, customer_part
         format="json",
     )
 
-    good = api_client.post("/api/v1/tenant/sea-import/delivery-orders/", {"hbl": hid}, format="json")
+    good = api_client.post(
+        "/api/v1/tenant/sea-import/delivery-orders/", {"hbl": hid}, format="json"
+    )
     assert good.status_code == status.HTTP_201_CREATED
 
     pr = api_client.get(f"/api/v1/tenant/sea-import/delivery-orders/{good.data['id']}/print_html/")

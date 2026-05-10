@@ -2,6 +2,7 @@
 Authentication views implementing cookie-based JWT flow.
 Endpoints: login, refresh, logout, me.
 """
+
 import logging
 import os
 from datetime import timedelta
@@ -15,8 +16,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
-from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from apps.common.authentication import (
     clear_jwt_cookies,
@@ -125,7 +126,7 @@ class RefreshView(APIView):
     Token refresh endpoint.
     Reads refresh token from HTTP-only cookie, validates it,
     and issues new access token (and rotates refresh token if configured).
-    
+
     Note: CSRF exempt because refresh tokens are already HttpOnly cookies,
     and refresh endpoint validates the refresh token itself.
     """
@@ -151,11 +152,10 @@ class RefreshView(APIView):
             access_token = token_serializer.validated_data["access"]
             rotated_refresh_token = token_serializer.validated_data.get("refresh")
 
-            # Resolve current user from incoming refresh token payload
-            incoming_refresh = RefreshToken(refresh_token_str)
+            # Use the new access token payload (incoming refresh may already be blacklisted after rotation).
             from apps.members.models import User
 
-            user_id = incoming_refresh.payload.get("user_id")
+            user_id = AccessToken(access_token)["user_id"]
             user = User.objects.get(id=user_id, is_active=True)
 
             # Prepare session payload

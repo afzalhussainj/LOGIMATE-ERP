@@ -58,7 +58,7 @@ backend/
 ### Refresh token cookie
 - Name: `refresh_token`
 - HttpOnly: true
-- Path: `/api/v1/auth/refresh`
+- Path: `REFRESH_COOKIE_PATH` (default prefix `/api/v1/auth` so both `/api/v1/auth/refresh` and `/api/v1/auth/refresh/` receive the cookie)
 - Rotation: enabled
 - Blacklist after rotation: enabled
 
@@ -128,12 +128,17 @@ For `PLATFORM_OWNER`:
 
 ## Local setup with Docker
 
-1. Copy env:
-	 - `cp .env.example .env`
-2. Start services:
-	 - `docker-compose up --build`
-3. Bootstrap data:
-	 - `docker-compose exec api python manage.py bootstrap`
+**Full stack (Postgres + API + React UI)** from the **repository root**:
+
+1. `cp backend/.env.example backend/.env` (optional)
+2. `docker compose up --build`
+3. `docker compose exec api python manage.py bootstrap`
+
+**API + database only** (this directory):
+
+1. `cp .env.example .env`
+2. `docker compose up --build`
+3. `docker compose exec api python manage.py bootstrap`
 
 API base: `http://localhost:8000/api/v1/`
 

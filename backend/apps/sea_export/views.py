@@ -285,7 +285,8 @@ class SeaExportLoadPlanViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, SeaExportWritePermission]
     pagination_class = FoundationPagination
     serializer_class = SeaExportLoadPlanSerializer
-    filter_backends = [OrderingFilter]
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["transaction_no", "voyage_no", "remarks", "mbl__mbl_no"]
     ordering_fields = ["sailing_date", "created_at"]
     ordering = ["-sailing_date", "-id"]
 
@@ -301,7 +302,8 @@ class SeaExportLoadPlanLineViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, SeaExportWritePermission]
     pagination_class = FoundationPagination
     serializer_class = SeaExportLoadPlanLineSerializer
-    filter_backends = [OrderingFilter]
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["seal_no", "remarks", "container__container_no", "hbl__hbl_no"]
     ordering_fields = ["id"]
     ordering = ["id"]
 

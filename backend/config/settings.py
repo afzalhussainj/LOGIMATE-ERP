@@ -2,6 +2,7 @@
 Django settings for Logimate multi-tenant SaaS backend.
 Production-ready configuration with HTTP-only cookie-based JWT authentication.
 """
+
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -23,7 +24,11 @@ SECRET_KEY = os.getenv(
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1", "yes")
 
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    if h.strip()
+]
 
 # Application definition
 INSTALLED_APPS = [
@@ -218,19 +223,23 @@ JWT_COOKIE_SAMESITE = COOKIE_SAMESITE
 JWT_COOKIE_DOMAIN = COOKIE_DOMAIN
 
 REFRESH_COOKIE_NAME = "refresh_token"
-REFRESH_COOKIE_PATH = "/api/v1/auth/refresh/"
+# Prefix of /api/v1/auth so both /api/v1/auth/refresh and /api/v1/auth/refresh/ send the cookie.
+REFRESH_COOKIE_PATH = "/api/v1/auth"
 REFRESH_COOKIE_HTTPONLY = True
 REFRESH_COOKIE_SECURE = SECURE_COOKIES
 REFRESH_COOKIE_SAMESITE = COOKIE_SAMESITE
 REFRESH_COOKIE_DOMAIN = COOKIE_DOMAIN
 
-# CORS Configuration
-CORS_ALLOWED_ORIGINS = os.getenv(
-    "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000"
-).split(",")
-CORS_ALLOW_CREDENTIALS = (
-    os.getenv("CORS_ALLOW_CREDENTIALS", "True").lower() in ("true", "1", "yes")
-)
+# CORS Configuration (strip whitespace; no trailing slashes; must match browser Origin exactly)
+CORS_ALLOWED_ORIGINS = [
+    o.strip().rstrip("/")
+    for o in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000",
+    ).split(",")
+    if o.strip()
+]
+CORS_ALLOW_CREDENTIALS = os.getenv("CORS_ALLOW_CREDENTIALS", "True").lower() in ("true", "1", "yes")
 # Allow all common HTTP methods
 CORS_ALLOW_METHODS = [
     "DELETE",
@@ -259,21 +268,24 @@ CSRF_COOKIE_HTTPONLY = False  # Must be False so frontend can read it
 CSRF_COOKIE_SECURE = SECURE_COOKIES
 CSRF_COOKIE_SAMESITE = COOKIE_SAMESITE
 CSRF_COOKIE_DOMAIN = COOKIE_DOMAIN
-CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+CSRF_TRUSTED_ORIGINS = list(CORS_ALLOWED_ORIGINS)
 CSRF_COOKIE_NAME = "csrftoken"
 
-# For development with different ports
+# For development with different ports / LAN (dedupe while preserving order)
 if DEBUG:
-    CSRF_TRUSTED_ORIGINS.extend(
-        [
-            "http://localhost:3000",
-            "http://127.0.0.1:3000",
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:8000",
-            "http://127.0.0.1:8000",
-        ]
-    )
+    _csrf_extra = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+    _seen = set(CSRF_TRUSTED_ORIGINS)
+    for u in _csrf_extra:
+        if u not in _seen:
+            CSRF_TRUSTED_ORIGINS.append(u)
+            _seen.add(u)
 
 # DRF Spectacular (OpenAPI/Swagger) Configuration
 SPECTACULAR_SETTINGS = {

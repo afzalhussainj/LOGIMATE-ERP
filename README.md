@@ -41,6 +41,8 @@ cp .env.example .env        # set VITE_API_BASE_URL (e.g. http://127.0.0.1:8000/
 npm run dev
 ```
 
+Opening the app from **another device** via your Mac’s LAN IP needs `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, cookie domain, and `VITE_API_BASE_URL` aligned — see **LAN / another device** in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md).
+
 ### Windows one-shot (optional)
 
 From repo root, `scripts/setup.ps1` can bootstrap venv and `npm install` in `frontend`.
@@ -67,14 +69,32 @@ From repo root, `scripts/setup.ps1` can bootstrap venv and `npm install` in `fro
 | `npm run lint` | ESLint. |
 | `npm run test` | Vitest unit tests. |
 
-### Docker
+### Docker (full app: API + UI + PostgreSQL)
+
+From the **repository root**:
 
 ```bash
-cd backend
+cp backend/.env.example backend/.env   # optional; edit SECRET_KEY for anything beyond local smoke tests
 docker compose up --build
 ```
 
-Ensure `CORS_ALLOWED_ORIGINS` includes your browser origin.
+In another terminal, seed demo users (platform owner, tenant owner, etc.):
+
+```bash
+docker compose exec api python manage.py bootstrap
+```
+
+| URL | Purpose |
+|-----|---------|
+| http://localhost:5173 | React app (nginx) |
+| http://localhost:8000/api/v1/docs/ | OpenAPI / Swagger |
+| http://localhost:8000/admin/ | Django admin (after `createsuperuser` if needed) |
+
+Bootstrap logins are documented in `backend/README.md` (e.g. `admin@logimate.com` / `admin123`).
+
+**API-only** (no frontend container): `cd backend && docker compose up --build`.
+
+Ensure `CORS_ALLOWED_ORIGINS` in `backend/.env` includes **http://localhost:5173** if you turned off `DEBUG` or trimmed defaults.
 
 ## Repository layout
 
@@ -88,5 +108,8 @@ Ensure `CORS_ALLOWED_ORIGINS` includes your browser origin.
 
 1. `USE_SQLITE=true python3 -m pytest` (backend)
 2. `ruff check .` && `black --check .` (backend)
-3. `npm run lint` && `npm run test` && `npm run build` (frontend)
-4. `docker compose up` smoke test if using containers
+3. `mypy .` (backend, optional)
+4. `npm run lint` && `npm run test` && `npm run build` (frontend)
+5. `docker compose config` (repo root) or `docker compose up --build` smoke test
+
+See [docs/PHASE12_SUMMARY.md](docs/PHASE12_SUMMARY.md) for hardening notes and known limitations.

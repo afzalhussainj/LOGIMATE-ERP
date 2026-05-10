@@ -170,7 +170,8 @@ class WarehouseTransferViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, m
     permission_classes = [IsAuthenticated, WarehouseWritePermission]
     pagination_class = FoundationPagination
     serializer_class = WarehouseTransferSerializer
-    filter_backends = [OrderingFilter]
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["reference_no", "job__job_no", "warehouse_item__description", "warehouse_item__sku"]
     ordering_fields = ["transfer_date", "id"]
     ordering = ["-transfer_date", "-id"]
 
@@ -206,7 +207,8 @@ class WarehouseDamageLossViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
     permission_classes = [IsAuthenticated, WarehouseWritePermission]
     pagination_class = FoundationPagination
     serializer_class = WarehouseDamageLossSerializer
-    filter_backends = [OrderingFilter]
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["remarks", "job__job_no", "warehouse_item__description", "warehouse_item__sku"]
     ordering_fields = ["recorded_date", "id"]
     ordering = ["-recorded_date", "-id"]
 
@@ -241,7 +243,8 @@ class WarehouseAdjustmentViewSet(mixins.CreateModelMixin, mixins.ListModelMixin,
     permission_classes = [IsAuthenticated, WarehouseWritePermission]
     pagination_class = FoundationPagination
     serializer_class = WarehouseAdjustmentSerializer
-    filter_backends = [OrderingFilter]
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["reason", "job__job_no", "warehouse_item__description", "warehouse_item__sku"]
     ordering_fields = ["adjustment_date", "id"]
     ordering = ["-adjustment_date", "-id"]
 
