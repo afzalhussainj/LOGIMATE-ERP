@@ -24,4 +24,6 @@ urlpatterns = [
     path("api/v1/auth/", include("apps.members.urls")),
     path("api/v1/platform/", include("apps.platform.urls")),
     path("api/v1/tenant/", include("apps.tenants.urls")),
+    # Agent action registry API (Phase 15+)
+    path("api/v1/agent/", include("apps.chatbot.agent_urls")),
 ]
