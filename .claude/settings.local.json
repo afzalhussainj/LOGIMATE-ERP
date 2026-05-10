@@ -24,7 +24,14 @@
       "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; & \".\\\\venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_confirmation.py -v 2>&1)",
       "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; & \".\\\\.venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_confirmation.py -v 2>&1)",
       "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; & \".\\\\.venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_confirmation.py -v 2>&1 | Select-Object -Last 30)",
-      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; & \".\\\\.venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_agent_engine.py tests/test_slot_filling.py tests/test_agent_registry.py -v 2>&1 | Select-Object -Last 35)"
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; & \".\\\\.venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_agent_engine.py tests/test_slot_filling.py tests/test_agent_registry.py -v 2>&1 | Select-Object -Last 35)",
+      "Bash(USE_SQLITE=true python -m pytest tests/test_read_executors.py -v --tb=short)",
+      "Bash(where pytest *)",
+      "Bash(where python *)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; python -m pytest tests/test_read_executors.py -v --tb=short 2>&1 | Select-Object -First 80)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_read_executors.py -v --tb=short 2>&1 | Select-Object -First 100)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_read_executors.py -v --tb=short --no-cov 2>&1)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_agent_registry.py tests/test_agent_engine.py tests/test_slot_filling.py tests/test_confirmation.py tests/test_read_executors.py -v --no-cov 2>&1)"
     ]
   }
 }

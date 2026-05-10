@@ -219,6 +219,70 @@ _r(AgentActionDefinition(
     ),
 ))
 
+_r(AgentActionDefinition(
+    action_key="generate_outstanding_statement",
+    display_name="Generate Outstanding Statement",
+    description="Show the outstanding invoice balance for a specific party, grouped by currency.",
+    module="opfinance",
+    entity_type="Invoice",
+    category=ActionCategory.REPORT_GENERATION,
+    risk_level=RiskLevel.LOW,
+    required_permissions=("opfinance.invoice.read",),
+    required_fields=(
+        _f("party_name", "Party Name",
+           "Customer or vendor name to check balance for"),
+    ),
+    optional_fields=(),
+))
+
+_r(AgentActionDefinition(
+    action_key="generate_warehouse_stock_report",
+    display_name="Generate Warehouse Stock Report",
+    description="Show current stock balances in the warehouse, optionally filtered by job, item, or location.",
+    module="warehouse",
+    entity_type="WarehouseStockBalance",
+    category=ActionCategory.REPORT_GENERATION,
+    risk_level=RiskLevel.LOW,
+    required_permissions=("warehouse.read",),
+    required_fields=(),
+    optional_fields=(
+        _f("job_no", "Job Number",
+           "Filter to a specific job number", required=False),
+        _f("item_description", "Item Description",
+           "Filter by item description keyword", required=False),
+        _f("location_code", "Location Code",
+           "Filter by warehouse location code", required=False),
+    ),
+))
+
+_r(AgentActionDefinition(
+    action_key="generate_trucking_trip_report",
+    display_name="Generate Trucking Trip Report",
+    description="List trucking trips, optionally filtered by job, container, driver, status, or date.",
+    module="trucking",
+    entity_type="TruckingTrip",
+    category=ActionCategory.REPORT_GENERATION,
+    risk_level=RiskLevel.LOW,
+    required_permissions=("trucking.read",),
+    required_fields=(),
+    optional_fields=(
+        _f("job_no", "Job Number",
+           "Filter to a specific job number", required=False),
+        _f("container_no", "Container Number",
+           "Filter by container number", required=False),
+        _f("driver_name", "Driver Name",
+           "Filter by driver name keyword", required=False),
+        _f("status", "Trip Status",
+           "Filter by status: assigned, picked_up, in_transit, delivered, completed",
+           required=False,
+           choices=("assigned", "picked_up", "in_transit", "delivered", "completed")),
+        _f("date_from", "Date From", "Start date YYYY-MM-DD",
+           field_type="date", required=False),
+        _f("date_to", "Date To", "End date YYYY-MM-DD",
+           field_type="date", required=False),
+    ),
+))
+
 # ── 3. Sensitive actions (confirmation required) — no executor yet ───── #
 
 _r(AgentActionDefinition(

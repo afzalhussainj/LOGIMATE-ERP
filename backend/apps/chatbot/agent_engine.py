@@ -727,9 +727,32 @@ class AgentEngine:
         """
         Execute read-only / report actions directly — no confirmation needed.
 
-        Tries Phase 13 ACTION_REGISTRY first, then returns the AI summary for
-        actions not yet wired to a handler.
+        Checks Phase 19 READ_EXECUTOR_REGISTRY first, then falls back to
+        Phase 13 ACTION_REGISTRY handlers, then returns the AI summary.
         """
+        # Phase 19: dedicated read executors
+        from apps.chatbot.actions.read_executors import READ_EXECUTOR_REGISTRY  # noqa: PLC0415
+
+        executor_class = READ_EXECUTOR_REGISTRY.get(action.action_key)
+        if executor_class:
+            executor = executor_class(self.user, self.tenant)
+            try:
+                result = executor.execute(intent.extracted_payload)
+                return {
+                    "state": MessageState.COMPLETED,
+                    "reply": result.get("reply") or f"{action.display_name} completed.",
+                    "action_key": action.action_key,
+                    "data": result.get("data"),
+                }
+            except Exception as exc:
+                logger.warning("Read executor %s failed: %s", action.action_key, exc)
+                return {
+                    "state": MessageState.FAILED,
+                    "reply": f"Query failed: {exc}",
+                    "action_key": action.action_key,
+                }
+
+        # Phase 13: legacy action handlers (non-sensitive)
         from apps.chatbot.action_registry import ACTION_REGISTRY  # noqa: PLC0415
 
         old_spec = ACTION_REGISTRY.get(action.action_key)
