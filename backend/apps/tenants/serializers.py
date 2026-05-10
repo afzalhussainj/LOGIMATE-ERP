@@ -32,7 +32,15 @@ def _fiscal_dates_from_mm_dd(start_mm_dd: str, end_mm_dd: str, anchor_year: int)
 
 
 class TenantSettingsSerializer(serializers.ModelSerializer):
-    """Serializer for tenant settings."""
+    """
+    Tenant settings JSON contract:
+
+    - **Storage (DB / PATCH with full dates):** `fiscal_year_start`, `fiscal_year_end` as ISO dates.
+    - **API convenience (read-only):** `financial_year_start`, `financial_year_end` as MM-DD strings.
+    - **Writes:** Prefer sending `financial_year_start` + `financial_year_end` together (MM-DD); the
+      serializer maps them to `fiscal_*` fields. Same logical period — one canonical meaning, two
+      field naming styles for compatibility.
+    """
 
     tenant_id = serializers.IntegerField(source="tenant.id", read_only=True)
     tenant_name = serializers.CharField(source="tenant.name", read_only=True)

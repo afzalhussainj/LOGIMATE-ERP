@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { User, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { LogimateLogo } from '@/components/logo';
 import { Input } from '@/components/ui/Input';
@@ -14,14 +13,7 @@ import { useAuthStore } from '@/store/authStore';
 import { authApi } from '@/api/auth';
 import { tenantApi } from '@/api/tenant';
 import { ROUTES } from '@/utils/constants';
-
-const loginSchema = z.object({
-  email_or_username: z.string().min(1, 'Email or username is required'),
-  password: z.string().min(1, 'Password is required'),
-  remember_me: z.boolean().optional(),
-});
-
-type LoginFormData = z.infer<typeof loginSchema>;
+import { loginSchema, type LoginFormData } from '@/schemas/login';
 
 export function LoginPage() {
   const navigate = useNavigate();

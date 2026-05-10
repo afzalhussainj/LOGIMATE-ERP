@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
+from django.db import connection
 from django.db.models import DecimalField, Sum, Value
 from django.db.models.functions import Coalesce
 
@@ -87,10 +88,30 @@ def profitability_aggregate(
         expense__status=OperationalDocStatus.POSTED,
     )
     if shipment_refs:
-        inv_q = inv_q.filter(invoice__shipment_refs__contains=shipment_refs)
-        dn_q = dn_q.filter(debit_note__shipment_refs__contains=shipment_refs)
-        cn_q = cn_q.filter(credit_note__shipment_refs__contains=shipment_refs)
-        ex_q = ex_q.filter(expense__shipment_refs__contains=shipment_refs)
+        if connection.vendor == "sqlite":
+            # SQLite JSONField __contains is not supported — narrow by FK columns when possible.
+            hawb_no = shipment_refs.get("hawb")
+            if hawb_no and len(jids) == 1:
+                from apps.air_import.models import AirImportHAWB
+
+                hid = (
+                    AirImportHAWB.objects.filter(
+                        tenant_id=tenant_id,
+                        job_id=jids[0],
+                        hawb_no=hawb_no,
+                    )
+                    .values_list("pk", flat=True)
+                    .first()
+                )
+                if hid is not None:
+                    inv_q = inv_q.filter(invoice__air_import_hawb_id=hid)
+                    ex_q = ex_q.filter(expense__air_import_hawb_id=hid)
+            # Other shipment_refs keys: JSON contains unsupported on SQLite — omit narrow filters.
+        else:
+            inv_q = inv_q.filter(invoice__shipment_refs__contains=shipment_refs)
+            dn_q = dn_q.filter(debit_note__shipment_refs__contains=shipment_refs)
+            cn_q = cn_q.filter(credit_note__shipment_refs__contains=shipment_refs)
+            ex_q = ex_q.filter(expense__shipment_refs__contains=shipment_refs)
 
     if air_export_hawb_id is not None:
         inv_q = inv_q.filter(invoice__air_export_hawb_id=air_export_hawb_id)

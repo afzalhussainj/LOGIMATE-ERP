@@ -42,21 +42,31 @@ def custom_exception_handler(exc: Exception, context: dict[str, Any]) -> Any:
     response = exception_handler(exc, context)
 
     if response is not None:
-        # Standardize error response format
+        payload = response.data
+        if isinstance(payload, dict):
+            detail_val = payload.get("detail", "An error occurred")
+            if isinstance(detail_val, list) and detail_val:
+                message = str(detail_val[0])
+            elif isinstance(detail_val, dict):
+                message = str(detail_val)
+            else:
+                message = str(detail_val)
+            field_errors = {k: v for k, v in payload.items() if k != "detail"}
+        elif isinstance(payload, list) and payload:
+            message = str(payload[0])
+            field_errors = {}
+        else:
+            message = "An error occurred"
+            field_errors = {}
+
         error_data = {
             "error": {
-                "message": response.data.get("detail", "An error occurred"),
+                "message": message,
                 "code": getattr(exc, "default_code", "error"),
             }
         }
-
-        # Include field-specific errors if present
-        if isinstance(response.data, dict):
-            field_errors = {
-                key: value for key, value in response.data.items() if key != "detail"
-            }
-            if field_errors:
-                error_data["error"]["fields"] = field_errors
+        if field_errors:
+            error_data["error"]["fields"] = field_errors
 
         response.data = error_data
 

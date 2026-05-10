@@ -1,6 +1,7 @@
 import axios, { type AxiosError } from 'axios';
 import { API_BASE_URL } from '@/utils/constants';
 import { useAuthStore } from '@/store/authStore';
+import { getCsrfTokenFromCookie } from '@/utils/csrf';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -8,17 +9,9 @@ export const apiClient = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Helper function to get CSRF token from cookies
-function getCsrfToken(): string | null {
-  return document.cookie
-    .split('; ')
-    .find(row => row.startsWith('csrftoken='))
-    ?.split('=')[1] || null;
-}
-
 // Add CSRF token to request headers
 apiClient.interceptors.request.use((config) => {
-  const csrfToken = getCsrfToken();
+  const csrfToken = getCsrfTokenFromCookie();
   if (csrfToken) {
     config.headers['X-CSRFToken'] = csrfToken;
   }

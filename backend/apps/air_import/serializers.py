@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
 
@@ -56,7 +57,10 @@ class AirImportMAWBSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data["tenant"] = self.context["request"].user.tenant
-        return super().create(validated_data)
+        try:
+            return super().create(validated_data)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(e.message_dict if hasattr(e, "message_dict") else e.messages)
 
     def update(self, instance, validated_data):
         return super().update(instance, validated_data)
@@ -125,11 +129,14 @@ class AirImportHAWBSerializer(serializers.ModelSerializer):
                 origin=mawb.origin,
                 destination=mawb.destination,
             )
-            hawb = AirImportHAWB.objects.create(
-                tenant=tenant,
-                job=job,
-                **validated_data,
-            )
+            try:
+                hawb = AirImportHAWB.objects.create(
+                    tenant=tenant,
+                    job=job,
+                    **validated_data,
+                )
+            except DjangoValidationError as e:
+                raise serializers.ValidationError(e.message_dict if hasattr(e, "message_dict") else e.messages)
         return hawb
 
     def update(self, instance, validated_data):

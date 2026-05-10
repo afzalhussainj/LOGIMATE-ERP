@@ -25,6 +25,8 @@ def cargo_release_eligible(hbl: SeaImportHBL) -> bool:
 
 
 def assert_can_create_delivery_order(hbl: SeaImportHBL) -> None:
+    # Ensure latest arrival/container flags (caller may have patched HBL after serializer cached FK).
+    hbl.refresh_from_db()
     if not cargo_release_eligible(hbl):
         raise ValidationError(
             "Delivery order requires arrival: acknowledge arrival on the HBL or move "

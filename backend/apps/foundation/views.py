@@ -84,7 +84,8 @@ class ExchangeRateViewSet(viewsets.ModelViewSet):
     serializer_class = ExchangeRateSerializer
     permission_classes = [IsAuthenticated, CurrenciesPermission]
     pagination_class = FoundationPagination
-    filter_backends = [OrderingFilter]
+    filter_backends = [SearchFilter, OrderingFilter]
+    search_fields = ["base_currency__code", "quote_currency__code"]
     ordering_fields = ["effective_date", "created_at"]
     ordering = ["-effective_date", "-created_at"]
 

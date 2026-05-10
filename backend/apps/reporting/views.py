@@ -236,8 +236,8 @@ class UnifiedAuditTrailView(APIView):
 
     def get(self, request):
         tenant_id = request.user.tenant_id
-        qs_acc = AccountingAuditLog.objects.filter(tenant_id=tenant_id)
-        qs_t = TenantAuditLog.objects.filter(tenant_id=tenant_id)
+        qs_acc = AccountingAuditLog.objects.filter(tenant_id=tenant_id).select_related("user")
+        qs_t = TenantAuditLog.objects.filter(tenant_id=tenant_id).select_related("user")
 
         df = request.query_params.get("date_from")
         dt = request.query_params.get("date_to")

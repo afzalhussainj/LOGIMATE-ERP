@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.accounts.models import Account
@@ -83,7 +84,10 @@ class AirExportMAWBSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         self.validate_cargo_totals(validated_data.get("total_weight"), validated_data.get("total_pieces"))
         validated_data["tenant"] = self.context["request"].user.tenant
-        return super().create(validated_data)
+        try:
+            return super().create(validated_data)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(e.message_dict if hasattr(e, "message_dict") else e.messages)
 
     def update(self, instance, validated_data):
         self.validate_cargo_totals(
@@ -170,7 +174,10 @@ class AirExportHAWBSerializer(serializers.ModelSerializer):
         if mawb.tenant_id != tenant.id:
             raise serializers.ValidationError({"mawb": "Invalid MAWB."})
         validated_data["tenant"] = tenant
-        return super().create(validated_data)
+        try:
+            return super().create(validated_data)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(e.message_dict if hasattr(e, "message_dict") else e.messages)
 
 
 class AirExportStatusTransitionSerializer(serializers.Serializer):

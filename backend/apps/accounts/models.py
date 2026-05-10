@@ -400,6 +400,7 @@ class AccountingAuditLog(TimestampedModel):
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["tenant", "object_type", "object_id"]),
+            models.Index(fields=["tenant", "created_at"]),
         ]
 
 
