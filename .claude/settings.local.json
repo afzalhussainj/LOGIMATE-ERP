@@ -14,7 +14,17 @@
       "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe manage.py migrate chatbot 2>&1)",
       "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_chatbot.py -v 2>&1)",
       "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_agent_registry.py -v 2>&1)",
-      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_chatbot.py tests/test_agent_registry.py -v --no-header -q 2>&1 | Select-String -Pattern \"PASSED|FAILED|ERROR|passed|failed|error\" | Select-Object -Last 10)"
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_chatbot.py tests/test_agent_registry.py -v --no-header -q 2>&1 | Select-String -Pattern \"PASSED|FAILED|ERROR|passed|failed|error\" | Select-Object -Last 10)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_agent_engine.py -v 2>&1 | Select-String -Pattern \"PASSED|FAILED|ERROR|error|Warning|passed|failed\" | Select-Object -Last 25)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_agent_engine.py -v --no-header 2>&1 | Select-String -Pattern \"PASSED|FAILED|ERROR|passed|failed|error\" | Select-Object -Last 15)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_chatbot.py tests/test_agent_registry.py tests/test_agent_engine.py --no-header -q 2>&1 | Select-String -Pattern \"passed|failed|error\" | Select-Object -Last 5)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_slot_filling.py -v --no-header 2>&1 | Select-String -Pattern \"PASSED|FAILED|ERROR|passed|failed|error\" | Select-Object -Last 20)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; .\\\\.venv\\\\Scripts\\\\python.exe -m pytest tests/test_chatbot.py tests/test_agent_registry.py tests/test_agent_engine.py tests/test_slot_filling.py -q --no-header 2>&1 | Select-String -Pattern \"passed|failed|error\" | Select-Object -Last 3)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; python -m pytest tests/test_confirmation.py -v 2>&1)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; & \".\\\\venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_confirmation.py -v 2>&1)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; & \".\\\\.venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_confirmation.py -v 2>&1)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; & \".\\\\.venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_confirmation.py -v 2>&1 | Select-Object -Last 30)",
+      "PowerShell(cd \"D:\\\\download 2\\\\LOGIMATE-ERP\\\\backend\"; $env:USE_SQLITE=\"true\"; & \".\\\\.venv\\\\Scripts\\\\python.exe\" -m pytest tests/test_agent_engine.py tests/test_slot_filling.py tests/test_agent_registry.py -v 2>&1 | Select-Object -Last 35)"
     ]
   }
 }

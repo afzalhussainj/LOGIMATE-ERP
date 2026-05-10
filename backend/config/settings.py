@@ -336,6 +336,16 @@ AI_API_KEY = os.getenv("AI_API_KEY", "")
 AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "512"))
 AI_TIMEOUT_SECONDS = int(os.getenv("AI_TIMEOUT_SECONDS", "30"))
 
+# Phase 16 agent settings
+# AI_AGENT_ENABLED: set false to disable LLM calls (uses offline MockAIProvider)
+AI_AGENT_ENABLED = os.getenv("AI_AGENT_ENABLED", "true").lower() in ("true", "1", "yes")
+# AI_MAX_INPUT_TOKENS: cap on tokens sent to the model per message
+AI_MAX_INPUT_TOKENS = int(os.getenv("AI_MAX_INPUT_TOKENS", "1024"))
+# AI_MAX_OUTPUT_TOKENS: cap on tokens the model may produce (keep small for JSON intent)
+AI_MAX_OUTPUT_TOKENS = int(os.getenv("AI_MAX_OUTPUT_TOKENS", "256"))
+# AI_TEMPERATURE: low value for deterministic structured output
+AI_TEMPERATURE = float(os.getenv("AI_TEMPERATURE", "0.1"))
+
 # Logging Configuration
 LOGGING = {
     "version": 1,
