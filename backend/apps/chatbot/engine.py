@@ -180,17 +180,22 @@ class ChatbotEngine:
 
         handler = spec.handler_class(self.user, self.tenant)
         try:
+            action_log.status = ActionLogStatus.EXECUTING
+            action_log.save(update_fields=["status", "updated_at"])
+
             result = handler.execute(action_log.resolved_payload)
             action_log.status = ActionLogStatus.EXECUTED
             action_log.entity_id = str(result.get("id", ""))
             action_log.executed_at = timezone.now()
             action_log.execution_result = result
+            action_log.result_summary = handler.success_message(result)[:500]
             action_log.save(
                 update_fields=[
                     "status",
                     "entity_id",
                     "executed_at",
                     "execution_result",
+                    "result_summary",
                     "updated_at",
                 ]
             )
@@ -231,8 +236,9 @@ class ChatbotEngine:
             )
             action_log.status = ActionLogStatus.FAILED
             action_log.execution_result = {"error": str(exc)}
+            action_log.error_message = str(exc)
             action_log.save(
-                update_fields=["status", "execution_result", "updated_at"]
+                update_fields=["status", "execution_result", "error_message", "updated_at"]
             )
             return {
                 "state": MessageState.FAILED,

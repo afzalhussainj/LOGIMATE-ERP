@@ -486,3 +486,125 @@ def test_fallback_client_returns_info_when_no_match(authed_owner):
         )
     assert resp.status_code == 200
     assert resp.data["state"] == MessageState.INFO
+
+
+# ── Phase 14 enhancements ────────────────────────────────────────────── #
+
+
+@pytest.mark.django_db
+def test_conversation_default_status_is_active(authed_owner, owner, tenant):
+    """New conversations must start with status=active."""
+    with patch(
+        "apps.chatbot.engine.get_ai_client",
+        return_value=MagicMock(
+            extract_intent=MagicMock(return_value=_mock_intent(reply="Hi!"))
+        ),
+    ):
+        resp = authed_owner.post(CHAT_URL, {"message": "hello"}, format="json")
+    assert resp.status_code == 200
+    conv = ChatbotConversation.objects.get(id=resp.data["conversation_id"])
+    assert conv.status == "active"
+
+
+@pytest.mark.django_db
+def test_conversation_status_field_can_be_archived(db, owner, tenant):
+    """status field persists changes to archived."""
+    conv = ChatbotConversation.objects.create(
+        tenant=tenant, user=owner, title="Archive me"
+    )
+    assert conv.status == "active"
+    conv.status = "archived"
+    conv.save(update_fields=["status"])
+    conv.refresh_from_db()
+    assert conv.status == "archived"
+
+
+@pytest.mark.django_db
+def test_message_metadata_field_is_stored(db, owner, tenant):
+    """metadata JSONField on ChatbotMessage persists arbitrary dicts."""
+    conv = ChatbotConversation.objects.create(
+        tenant=tenant, user=owner, title="Meta test"
+    )
+    meta = {"intent_confidence": 0.97, "model": "claude-haiku-4-5"}
+    msg = ChatbotMessage.objects.create(
+        conversation=conv,
+        role="assistant",
+        content="Here is your info.",
+        state="info",
+        metadata=meta,
+    )
+    msg.refresh_from_db()
+    assert msg.metadata == meta
+
+
+@pytest.mark.django_db
+def test_action_log_result_summary_populated_on_success(authed_owner, owner, tenant):
+    """result_summary is written to the action log after successful execution."""
+    conv = ChatbotConversation.objects.create(
+        tenant=tenant, user=owner, title="Summary test"
+    )
+    action_log = ChatbotActionLog.objects.create(
+        tenant=tenant,
+        user=owner,
+        conversation=conv,
+        action_type="create_air_import_hawb",
+        module="air_import",
+        entity_type="AirImportHAWB",
+        original_request="create hawb",
+        resolved_payload={"mawb": 99, "_mawb_no": "MH-S01", "consignee": 99,
+                          "_consignee_name": "SummaryCo", "weight": "50", "pieces": 2},
+    )
+    fake_result = {"id": 77, "hawb_no": "HB-S01", "job_no": "J-S01"}
+    with patch(
+        "apps.chatbot.actions.air_import.CreateAirImportHAWBHandler.execute",
+        return_value=fake_result,
+    ):
+        authed_owner.post(
+            CONFIRM_URL,
+            {"confirmation_token": str(action_log.confirmation_token), "confirmed": True},
+            format="json",
+        )
+    action_log.refresh_from_db()
+    assert action_log.status == ActionLogStatus.EXECUTED
+    assert action_log.result_summary != ""
+
+
+@pytest.mark.django_db
+def test_action_log_error_message_populated_on_failure(authed_owner, owner, tenant):
+    """error_message is written to the action log when execution raises."""
+    conv = ChatbotConversation.objects.create(
+        tenant=tenant, user=owner, title="Error test"
+    )
+    action_log = ChatbotActionLog.objects.create(
+        tenant=tenant,
+        user=owner,
+        conversation=conv,
+        action_type="create_air_import_hawb",
+        module="air_import",
+        entity_type="AirImportHAWB",
+        original_request="create hawb",
+        resolved_payload={"mawb": 99, "_mawb_no": "MH-E01", "consignee": 99,
+                          "_consignee_name": "ErrorCo", "weight": "50", "pieces": 2},
+    )
+    with patch(
+        "apps.chatbot.actions.air_import.CreateAirImportHAWBHandler.execute",
+        side_effect=ValueError("MAWB not found"),
+    ):
+        resp = authed_owner.post(
+            CONFIRM_URL,
+            {"confirmation_token": str(action_log.confirmation_token), "confirmed": True},
+            format="json",
+        )
+    assert resp.status_code == 200
+    assert resp.data["state"] == MessageState.FAILED
+    action_log.refresh_from_db()
+    assert action_log.status == ActionLogStatus.FAILED
+    assert "MAWB not found" in action_log.error_message
+
+
+@pytest.mark.django_db
+def test_unauthenticated_request_denied():
+    """Unauthenticated requests to the chat endpoint must return 401."""
+    client = APIClient()
+    resp = client.post(CHAT_URL, {"message": "hello"}, format="json")
+    assert resp.status_code == 401

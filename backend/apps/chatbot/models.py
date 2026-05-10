@@ -22,11 +22,18 @@ class MessageState(models.TextChoices):
 
 
 class ActionLogStatus(models.TextChoices):
+    DRAFT = "draft", "Draft"
     PENDING = "pending_confirmation", "Pending Confirmation"
     CONFIRMED = "confirmed", "Confirmed"
+    EXECUTING = "executing", "Executing"
     EXECUTED = "executed", "Executed"
     FAILED = "failed", "Failed"
     CANCELLED = "cancelled", "Cancelled"
+
+
+class ConversationStatus(models.TextChoices):
+    ACTIVE = "active", "Active"
+    ARCHIVED = "archived", "Archived"
 
 
 class ChatbotConversation(TimestampedModel):
@@ -40,6 +47,12 @@ class ChatbotConversation(TimestampedModel):
         related_name="chatbot_conversations",
     )
     title = models.CharField(max_length=255, blank=True)
+    status = models.CharField(
+        max_length=16,
+        choices=ConversationStatus.choices,
+        default=ConversationStatus.ACTIVE,
+        db_index=True,
+    )
 
     class Meta:
         db_table = "chatbot_conversations"
@@ -66,6 +79,7 @@ class ChatbotMessage(TimestampedModel):
     action_type = models.CharField(max_length=64, null=True, blank=True, db_index=True)
     extracted_fields = models.JSONField(null=True, blank=True)
     missing_fields = models.JSONField(null=True, blank=True)
+    metadata = models.JSONField(null=True, blank=True)
 
     class Meta:
         db_table = "chatbot_messages"
@@ -119,9 +133,18 @@ class ChatbotActionLog(TimestampedModel):
         default=ActionLogStatus.PENDING,
         db_index=True,
     )
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="chatbot_approved_actions",
+    )
     approved_at = models.DateTimeField(null=True, blank=True)
     executed_at = models.DateTimeField(null=True, blank=True)
     execution_result = models.JSONField(null=True, blank=True)
+    error_message = models.TextField(blank=True, default="")
+    result_summary = models.CharField(max_length=500, blank=True, default="")
 
     class Meta:
         db_table = "chatbot_action_logs"

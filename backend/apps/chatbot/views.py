@@ -182,7 +182,8 @@ class ConfirmActionView(APIView):
         # Mark confirmed
         action_log.status = ActionLogStatus.CONFIRMED
         action_log.approved_at = timezone.now()
-        action_log.save(update_fields=["status", "approved_at", "updated_at"])
+        action_log.approved_by = request.user
+        action_log.save(update_fields=["status", "approved_at", "approved_by", "updated_at"])
 
         engine = ChatbotEngine(request.user, request.user.tenant)
         result = engine.execute_confirmed(action_log)

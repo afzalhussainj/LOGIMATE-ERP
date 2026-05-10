@@ -28,6 +28,7 @@ class ChatMessageSerializer(serializers.ModelSerializer):
             "action_type",
             "extracted_fields",
             "missing_fields",
+            "metadata",
             "created_at",
         ]
 
@@ -38,7 +39,7 @@ class ConversationListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ChatbotConversation
-        fields = ["id", "title", "message_count", "last_message", "created_at", "updated_at"]
+        fields = ["id", "title", "status", "message_count", "last_message", "created_at", "updated_at"]
 
     def get_message_count(self, obj):
         return obj.messages.count()
@@ -53,7 +54,7 @@ class ConversationDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ChatbotConversation
-        fields = ["id", "title", "messages", "created_at", "updated_at"]
+        fields = ["id", "title", "status", "messages", "created_at", "updated_at"]
 
 
 class ChatResponseSerializer(serializers.Serializer):
