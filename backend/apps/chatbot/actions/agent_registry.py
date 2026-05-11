@@ -283,7 +283,7 @@ _r(AgentActionDefinition(
     ),
 ))
 
-# ── 3. Sensitive actions (confirmation required) — no executor yet ───── #
+# ── 3. Sensitive actions (confirmation required) — Phase 20 executors ── #
 
 _r(AgentActionDefinition(
     action_key="create_air_import_hawb",
@@ -296,40 +296,182 @@ _r(AgentActionDefinition(
     required_permissions=("air_import.write",),
     required_fields=(
         _f("mawb_no", "MAWB Number", "Master Airwaybill number, e.g. MH-2024-001"),
+        _f("hawb_no", "HAWB Number", "House Airwaybill number to assign, e.g. HW-2024-001"),
         _f("consignee_name", "Consignee Name",
            "Name of the consignee party (must exist in the system)"),
-        _f("weight", "Gross Weight (kg)",
-           "Gross weight in kilograms", field_type="decimal"),
-        _f("pieces", "Pieces",
-           "Number of pieces in the shipment", field_type="integer"),
     ),
     optional_fields=(
         _f("shipper_name", "Shipper Name",
            "Name of the shipper party", required=False),
+        _f("weight", "Gross Weight (kg)",
+           "Gross weight in kilograms", field_type="decimal", required=False),
+        _f("pieces", "Pieces",
+           "Number of pieces in the shipment", field_type="integer", required=False),
         _f("commodity", "Commodity",
            "Commodity description", required=False),
-        _f("description", "Description",
-           "Additional shipment description", required=False),
+    ),
+))
+
+_r(AgentActionDefinition(
+    action_key="create_air_export_hawb",
+    display_name="Create Air Export HAWB",
+    description="Create a new House Airwaybill under an existing Air Export Master Airwaybill.",
+    module="air_export",
+    entity_type="AirExportHAWB",
+    category=ActionCategory.CREATE,
+    risk_level=RiskLevel.MEDIUM,
+    required_permissions=("air_export.write",),
+    required_fields=(
+        _f("mawb_no", "MAWB Number", "Air export MAWB number, e.g. MX-2024-001"),
+        _f("hawb_no", "HAWB Number", "House Airwaybill number to assign"),
+        _f("consignee_name", "Consignee Name",
+           "Name of the consignee party (must exist in the system)"),
+    ),
+    optional_fields=(
+        _f("shipper_name", "Shipper Name",
+           "Name of the shipper party", required=False),
+        _f("weight", "Gross Weight (kg)",
+           "Gross weight in kilograms", field_type="decimal", required=False),
+        _f("pieces", "Pieces",
+           "Number of pieces in the shipment", field_type="integer", required=False),
+    ),
+))
+
+_r(AgentActionDefinition(
+    action_key="create_sea_import_hbl",
+    display_name="Create Sea Import HBL",
+    description="Create a new House Bill of Lading under an existing Master Bill of Lading.",
+    module="sea_import",
+    entity_type="SeaImportHBL",
+    category=ActionCategory.CREATE,
+    risk_level=RiskLevel.MEDIUM,
+    required_permissions=("sea_import.write",),
+    required_fields=(
+        _f("mbl_no", "MBL Number", "Master Bill of Lading number"),
+        _f("hbl_no", "HBL Number", "House Bill of Lading number to assign"),
+        _f("shipper_name", "Shipper Name",
+           "Name of the shipper party (must exist in the system)"),
+        _f("consignee_name", "Consignee Name",
+           "Name of the consignee party (must exist in the system)"),
+    ),
+    optional_fields=(
+        _f("gross_weight", "Gross Weight (kg)",
+           "Gross weight in kilograms", field_type="decimal", required=False),
+        _f("packages", "Packages",
+           "Number of packages", field_type="integer", required=False),
+    ),
+))
+
+_r(AgentActionDefinition(
+    action_key="create_sea_export_booking",
+    display_name="Create Sea Export Booking",
+    description="Create a new sea export booking with an auto-generated job.",
+    module="sea_export",
+    entity_type="SeaExportBooking",
+    category=ActionCategory.CREATE,
+    risk_level=RiskLevel.MEDIUM,
+    required_permissions=("sea_export.write",),
+    required_fields=(
+        _f("customer_name", "Customer Name",
+           "Customer party name (must exist in the system)"),
+        _f("shipper_name", "Shipper Name",
+           "Shipper party name (must exist in the system)"),
+        _f("pol_code", "Port of Loading Code",
+           "Port of loading code, e.g. SGSIN"),
+        _f("pod_code", "Port of Discharge Code",
+           "Port of discharge code, e.g. PKKAR"),
+        _f("booking_date", "Booking Date",
+           "Booking date in YYYY-MM-DD format", field_type="date"),
+    ),
+    optional_fields=(
+        _f("freight_type", "Freight Type",
+           "prepaid or collect", required=False,
+           choices=("prepaid", "collect")),
+        _f("service_type", "Service Type",
+           "fcl or lcl", required=False,
+           choices=("fcl", "lcl")),
+        _f("incoterms", "Incoterms",
+           "Incoterms code, e.g. FOB, CIF, EXW", required=False),
+        _f("notes", "Notes", "Booking notes", required=False),
     ),
 ))
 
 _r(AgentActionDefinition(
     action_key="update_shipment_status",
     display_name="Update Shipment Status",
-    description="Change the status of an Air Import HAWB (e.g. arrived, delivered).",
-    module="air_import",
-    entity_type="AirImportHAWB",
+    description=(
+        "Change the status of a shipment document "
+        "(Air Import HAWB, Air Export HAWB, or Trucking Trip)."
+    ),
+    module="foundation",
+    entity_type="Shipment",
     category=ActionCategory.STATUS_CHANGE,
     risk_level=RiskLevel.MEDIUM,
     required_permissions=("air_import.write",),
     required_fields=(
-        _f("hawb_no", "HAWB Number", "House Airwaybill number to update"),
+        _f("module", "Module",
+           "The module: air_import, air_export, or trucking",
+           choices=("air_import", "air_export", "trucking")),
+        _f("reference_no", "Reference Number",
+           "HAWB number (air) or trip number (trucking)"),
         _f("new_status", "New Status",
-           "Target status: arrived, customs_cleared, out_for_delivery, delivered",
-           choices=("arrived", "customs_cleared", "out_for_delivery", "delivered")),
+           "air_import: created/arrived/delivered  "
+           "air_export: draft/booked/shipped/completed  "
+           "trucking: assigned/picked_up/in_transit/delivered/completed"),
     ),
     optional_fields=(
         _f("notes", "Notes", "Optional status-change notes", required=False),
+    ),
+))
+
+_r(AgentActionDefinition(
+    action_key="create_trucking_trip",
+    display_name="Create Trucking Trip",
+    description="Create a new trucking trip for an existing trucking job.",
+    module="trucking",
+    entity_type="TruckingTrip",
+    category=ActionCategory.CREATE,
+    risk_level=RiskLevel.MEDIUM,
+    required_permissions=("trucking.write",),
+    required_fields=(
+        _f("job_no", "Job Number", "The trucking job number"),
+        _f("container_no", "Container Number", "Container number for this trip"),
+        _f("truck_no", "Truck Number", "Vehicle/truck registration number"),
+        _f("driver_name", "Driver Name", "Driver full name (must exist in the system)"),
+        _f("pickup_location", "Pickup Location", "Pickup address or location description"),
+        _f("delivery_location", "Delivery Location", "Delivery address or location description"),
+    ),
+    optional_fields=(
+        _f("planned_dispatch_at", "Planned Dispatch",
+           "Planned dispatch date/time ISO format", required=False),
+        _f("notes", "Notes", "Trip notes", required=False),
+    ),
+))
+
+_r(AgentActionDefinition(
+    action_key="create_warehouse_inward",
+    display_name="Create Warehouse Inward",
+    description="Record a warehouse inward (goods receipt) for a warehouse job.",
+    module="warehouse",
+    entity_type="WarehouseInward",
+    category=ActionCategory.CREATE,
+    risk_level=RiskLevel.MEDIUM,
+    required_permissions=("warehouse.write",),
+    required_fields=(
+        _f("job_no", "Job Number", "The warehouse job number"),
+        _f("inward_date", "Inward Date", "Goods receipt date YYYY-MM-DD", field_type="date"),
+        _f("item_description", "Item Description", "Description of goods being received"),
+        _f("quantity", "Quantity", "Number of units received", field_type="integer"),
+        _f("location_code", "Location Code", "Warehouse location code, e.g. A-01"),
+    ),
+    optional_fields=(
+        _f("weight_kg", "Weight (kg)",
+           "Weight in kilograms", field_type="decimal", required=False),
+        _f("cbm", "CBM",
+           "Volume in cubic metres", field_type="decimal", required=False),
+        _f("packages", "Packages",
+           "Number of packages/cartons", field_type="integer", required=False),
+        _f("notes", "Notes", "Inward notes", required=False),
     ),
 ))
 

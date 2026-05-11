@@ -648,22 +648,33 @@ class AgentEngine:
         """
         Route execution to the appropriate handler.
 
-        Phase 15+ sensitive actions use the AGENT_ACTION_REGISTRY schema (e.g. mawb_no)
-        which differs from Phase 13 handler expectations (e.g. mawb after resolve_fields).
-        For those actions we return a placeholder until dedicated Phase 18 executors are
-        wired up.  Phase 13 non-sensitive handlers are untouched.
+        Priority:
+          1. Phase 20 WRITE_EXECUTOR_REGISTRY — wired real executors
+          2. Phase 13 non-sensitive handlers (untouched legacy path)
+          3. Placeholder for remaining Phase 15 sensitive actions
         """
         from apps.chatbot.action_registry import ACTION_REGISTRY  # noqa: PLC0415
+        from apps.chatbot.actions.write_executors import WRITE_EXECUTOR_REGISTRY  # noqa: PLC0415
 
         agent_action = AGENT_ACTION_REGISTRY.get(action_log.action_type)
 
-        # Phase 15 sensitive actions: skip Phase 13 handler (incompatible field schema)
-        if agent_action and agent_action.confirmation_required:
-            display = agent_action.display_name
-            return {
-                "reply": f"{display} submitted. The operation will be processed shortly.",
-                "summary": f"{display} submitted.",
-            }
+        # Phase 20: real write executors — checked first
+        executor_class = WRITE_EXECUTOR_REGISTRY.get(action_log.action_type)
+        if executor_class:
+            executor = executor_class(self.user, self.tenant)
+            try:
+                result = executor.execute(action_log.resolved_payload or {})
+                data = result.get("data") or {}
+                return {
+                    "reply": result.get("reply", "Action completed."),
+                    "data": data or None,
+                    "entity_id": data.get("id") if data else None,
+                }
+            except Exception as exc:
+                logger.warning(
+                    "Write executor %s failed: %s", action_log.action_type, exc
+                )
+                return {"reply": f"Action failed: {exc}"}
 
         # Phase 13 sensitive actions not yet migrated to Phase 15
         old_spec = ACTION_REGISTRY.get(action_log.action_type)
@@ -671,6 +682,7 @@ class AgentEngine:
             handler = old_spec.handler_class(self.user, self.tenant)
             return handler.execute(action_log.resolved_payload)
 
+        # Placeholder for Phase 15 sensitive actions without a Phase 20 executor yet
         display = agent_action.display_name if agent_action else action_log.action_type
         return {
             "reply": f"{display} submitted. The operation will be processed shortly.",
